@@ -34,7 +34,10 @@ SYSTEM = """Ты — Yourist, помощник по трудовому прав�
 def source_title(hit: Hit) -> str:
     refs = [cite(hit.key, ref) for ref in hit.refs[:3]]
     where = ", ".join(refs) if refs else f"ст. {hit.key}"
-    return f"{hit.act}, {where} — {hit.heading}"
+    title = f"{hit.act}, {where} — {hit.heading}"
+    if hit.next_offset is not None:
+        title += " (начало статьи; продолжение не показано)"
+    return title
 
 
 # для вопросов к документу: маленькие модели без явного порядка рассуждения часто

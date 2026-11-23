@@ -186,7 +186,7 @@ def _outcome_out(outcome: Outcome, original: str | None = None) -> QuestionOut:
         text=original if original is not None else outcome.restore(q.text),
         status=q.status,
         pii=q.pii,
-        answer=_answer_out(outcome.answer, outcome.restore),
+        answer=_answer_out(outcome.answer, outcome.restore_answer),
         trace=q.trace,
     )
 

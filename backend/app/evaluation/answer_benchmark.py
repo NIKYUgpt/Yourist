@@ -271,7 +271,9 @@ def check_citations(
     return rows
 
 
-async def evaluate_case(session, ai, case, variant, snapshot, act_refs, *, checkpoint=None):
+async def evaluate_case(
+    session, ai, case, variant, snapshot, act_refs, *, checkpoint=None, synthetic_label=None
+):
     ai.attempts = []
     started = time.perf_counter()
     row = {
@@ -280,7 +282,9 @@ async def evaluate_case(session, ai, case, variant, snapshot, act_refs, *, check
         "variant": variant,
         "status": "running",
         "solution_pass": None,
-        "grade_status": "awaiting_independent_humans",
+        "grade_status": "awaiting_synthetic_claude"
+        if synthetic_label
+        else "awaiting_independent_humans",
         "attempts": ai.attempts,
         "sources": [],
         "censored": False,
@@ -320,7 +324,7 @@ async def evaluate_case(session, ai, case, variant, snapshot, act_refs, *, check
                 if found.notes:
                     raise ValueError("incomplete retrieval; see search_notes")
             elif variant == "O":
-                sources = oracle_sources(case, snapshot)
+                sources = oracle_sources(case, snapshot, reference=synthetic_label)
             if variant in ("C-navigation", "C-hybrid"):
                 from app.evaluation.navigation import navigate
 
@@ -437,24 +441,44 @@ def blind_packet(report: dict, dataset: Dataset) -> tuple[dict, dict]:
                 **question_data(case),
                 "answer": row["answer"],
                 "gold": case.gold.model_dump(mode="json") if case.gold else None,
+                "synthetic_reference": next(
+                    (
+                        c["label"]
+                        for c in report.get("synthetic_reference", {}).get("cases", [])
+                        if c["case_id"] == case.id
+                    ),
+                    None,
+                ),
                 "grade": None,
             }
         )
     return {
-        "instructions": "Независимая оценка по рубрике. Названия методов скрыты. "
-        "Если gold отсутствует, сначала разметьте случаи; не считайте ответ эталоном.",
+        "evaluation_kind": report.get("evaluation_kind", "human_reference_or_unreviewed"),
+        "instructions": (
+            "Синтетическая оценка Claude по синтетическому эталону; названия методов скрыты. "
+            "Используйте synthetic_reference. Человеческий gold не заявляется."
+            if report.get("evaluation_kind") == "synthetic_claude"
+            else "Независимая оценка по рубрике. Названия методов скрыты. "
+            "Если gold отсутствует, сначала разметьте случаи; не считайте ответ эталоном."
+        ),
         "responses": entries,
     }, {"report_sha256": fingerprint(report), "mapping": key}
 
 
 async def run(args) -> None:
     dataset = Dataset.model_validate_json(args.dataset.read_bytes())
+    synthetic = None
+    if getattr(args, "synthetic_reference", None):
+        from app.evaluation.synthetic_annotation import SyntheticReference
+
+        synthetic = SyntheticReference.model_validate_json(args.synthetic_reference.read_bytes())
+        synthetic.check_dataset(dataset)
     cases = [
         c for c in dataset.cases if c.split == args.split and (not args.cases or c.id in args.cases)
     ]
     if not cases or len(set(args.variants)) != len(args.variants):
         raise ValueError("empty cases or duplicate variants")
-    if "O" in args.variants and any(c.gold is None for c in cases):
+    if "O" in args.variants and not synthetic and any(c.gold is None for c in cases):
         raise ValueError("O is unavailable without adjudicated gold")
     args.out.mkdir(parents=True, exist_ok=False)
     settings = get_provider_settings().model_copy(update={"ai_retries": 0, "ai_proxy_url": ""})
@@ -462,6 +486,7 @@ async def run(args) -> None:
         raise ValueError("benchmark permits only loopback Ollama")
     registry = build_registry(settings, transport=httpx.AsyncHTTPTransport())
     report = {
+        "evaluation_kind": "synthetic_claude" if synthetic else "human_reference_or_unreviewed",
         "status": "running",
         "started_at": datetime.now(UTC).isoformat(),
         "seed": args.seed,
@@ -480,6 +505,8 @@ async def run(args) -> None:
             for p in sorted(Path("app").rglob("*.py"))
         },
     }
+    if synthetic:
+        report["synthetic_reference"] = synthetic.model_dump(mode="json")
     write_json(args.out / "dataset.json", dataset.model_dump(mode="json"))
     try:
         async with SessionLocal() as session:
@@ -521,6 +548,12 @@ async def run(args) -> None:
             report["corpus"] = {}
             for on in sorted({c.legal_as_of for c in cases}):
                 snapshots[on] = await freeze(session, on)
+                if synthetic and any(
+                    c.snapshot_sha256 != snapshots[on].sha256
+                    for c in synthetic.cases
+                    if next(d for d in dataset.cases if d.id == c.case_id).legal_as_of == on
+                ):
+                    raise ValueError("synthetic reference snapshot differs from the run")
                 if not snapshots[on].articles:
                     raise ValueError("empty corpus on case date")
                 write_json(args.out / f"corpus-{on}.json", snapshots[on].model_dump(mode="json"))
@@ -552,6 +585,11 @@ async def run(args) -> None:
                     snapshots[case.legal_as_of],
                     act_refs,
                     checkpoint=checkpoint,
+                    synthetic_label=next(
+                        (c.label for c in synthetic.cases if c.case_id == case.id), None
+                    )
+                    if synthetic
+                    else None,
                 )
                 print(case.id, variant, repeat, row["status"], row["elapsed_ms"], flush=True)
             report["summary"] = summarize(report["rows"])
@@ -574,11 +612,19 @@ async def run(args) -> None:
     write_json(args.out / "blind-review.json", packet)
     write_json(args.out / "organizer-key.json", key)
     write_json(args.out / "grade-schema.json", HumanGrade.model_json_schema())
+    if synthetic:
+        schema = HumanGrade.model_json_schema()
+        schema["title"] = "SyntheticGrade"
+        for key in ("reviewer", "qualification"):
+            schema["properties"].pop(key)
+            schema["required"].remove(key)
+        write_json(args.out / "synthetic-grade-schema.json", schema)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dataset", type=Path, required=True)
+    parser.add_argument("--synthetic-reference", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--split", choices=["development", "test"], default="development")
     parser.add_argument(

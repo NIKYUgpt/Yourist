@@ -161,6 +161,7 @@ def summarize(rows: list[dict]) -> dict:
                 "missing_calls": missing,
             }
         result[variant] = {
+            "grade_origins": sorted({r.get("grade_status", "unreviewed") for r in selected}),
             "quality": quality_bounds([r["solution_pass"] for r in selected]),
             "operational_failures": sum(r["status"] != "ok" for r in selected),
             "median_attempt_ms": statistics.median(times),

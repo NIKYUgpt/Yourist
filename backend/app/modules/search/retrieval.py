@@ -101,7 +101,7 @@ _STOPWORDS = frozenset(
 
 @dataclass
 class Hit:
-    chunk_id: int
+    chunk_id: int | None
     act_id: int
     act: str
     key: str
@@ -116,6 +116,9 @@ class Hit:
     vector_rank: int | None = None
     explicit: bool = False
     rerank_score: float | None = None
+    origin: str = "search"
+    offset: int = 0
+    next_offset: int | None = None
 
 
 @dataclass

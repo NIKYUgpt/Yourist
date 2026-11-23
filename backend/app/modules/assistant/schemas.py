@@ -26,6 +26,9 @@ class SourceOut(BaseModel):
     refs: list[list[list[str]]]
     text: str
     valid_from: date = Field(description="С какой даты действует редакция")
+    origin: str = "search"
+    offset: int = 0
+    next_offset: int | None = None
 
 
 class CitationOut(BaseModel):
@@ -58,6 +61,7 @@ class VerificationOut(BaseModel):
     model: str | None
     latency_ms: int | None
     error: str | None
+    missing_norms: list[dict[str, str]] = Field(default_factory=list)
 
 
 class AnswerOut(BaseModel):

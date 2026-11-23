@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.ai.profiles import ModelRef, Task
@@ -28,8 +29,10 @@ from app.modules.assistant.citations import CheckReport, check
 from app.modules.assistant.context import contextualize, fallback_query
 from app.modules.assistant.models import Answer, Dialog, Question, QuestionSource, QuestionStatus
 from app.modules.assistant.verifier import RANK, Verification, needs_revision, revision, verify
+from app.modules.corpus.models import Act
 from app.modules.deid.api import DeidClient
 from app.modules.deid.identity import PersonResolution
+from app.modules.deid.restoration import restore_grammar
 from app.modules.deid.service import DeidResult, reidentify, summary
 from app.modules.search.retrieval import Hit, search, search_issues
 
@@ -54,6 +57,7 @@ class Attempt:
     text: str
     report: CheckReport
     verification: Verification | None = None
+    sources: list[Hit] = field(default_factory=list)
 
 
 @dataclass
@@ -63,9 +67,13 @@ class Outcome:
     question: Question
     answer: Answer
     mapping: dict[str, str] = field(default_factory=dict)
+    grammar: bool = False
 
     def restore(self, text: str) -> str:
         return reidentify(text, self.mapping)
+
+    def restore_answer(self, text: str) -> str:
+        return restore_grammar(text, self.mapping).text if self.grammar else self.restore(text)
 
 
 def _source_dump(hit: Hit, n: int) -> dict[str, Any]:
@@ -80,6 +88,9 @@ def _source_dump(hit: Hit, n: int) -> dict[str, Any]:
         "valid_from": hit.valid_from.isoformat(),
         "rerank_score": hit.rerank_score,
         "title": prompts.source_title(hit),
+        "origin": hit.origin,
+        "offset": hit.offset,
+        "next_offset": hit.next_offset,
     }
 
 
@@ -232,6 +243,15 @@ class Pipeline:
             "hits": [[h.key, h.refs[:2], h.score] for h in found.hits],
         }
         sources = found.hits
+        if self.ai.config.corpus_navigation:
+            from app.modules.assistant.navigation import Navigation
+
+            try:
+                navigation = await Navigation.create(self.session, self.ai, on)
+                sources = await navigation.supplement(search_text, self.history, sources)
+                trace["navigation"] = navigation.trace()
+            except ValueError as exc:
+                trace["navigation"] = {"error_type": type(exc).__name__}
         max_tokens = MAX_TOKENS_COMPOUND if issues else MAX_TOKENS
 
         if not sources:
@@ -265,7 +285,22 @@ class Pipeline:
 
             if self.ai.config.verify:
                 best.verification = await self._verify(deid.text, sources, best.text, on)
-                if needs_revision(best.verification):
+                added = False
+                if self.ai.config.corpus_navigation and best.verification.missing_norms:
+                    from app.modules.assistant.navigation import missing_sources
+
+                    try:
+                        expanded, missing_trace = await missing_sources(
+                            self.session, on, best.verification.missing_norms, sources
+                        )
+                    except ValueError as exc:
+                        expanded = sources
+                        missing_trace = {"error_type": type(exc).__name__}
+                    trace["missing_norms"] = missing_trace
+                    added = len(expanded) > len(sources)
+                    sources = expanded
+                if needs_revision(best.verification) or added:
+                    base = prompts.build_messages(deid.text, sources, on, issues, self.history)
                     messages = [
                         *base,
                         {"role": "assistant", "content": best.text},
@@ -301,7 +336,6 @@ class Pipeline:
                 for a in attempts
             ]
         }
-        source_dump = [_source_dump(h, n) for n, h in enumerate(sources, 1)]
         answers = [
             Answer(
                 attempt=i,
@@ -312,7 +346,7 @@ class Pipeline:
                     **_report_dump(a.report),
                     "verification": asdict(a.verification) if a.verification else None,
                 },
-                sources=source_dump,
+                sources=[_source_dump(h, n) for n, h in enumerate(a.sources, 1)],
                 provider=a.result.provider,
                 model=a.result.model,
                 latency_ms=a.result.latency_ms,
@@ -353,7 +387,9 @@ class Pipeline:
     ) -> Attempt:
         result = await self.ai.chat(Task.ANSWER, messages, temperature=0.1, max_tokens=max_tokens)
         text = _THINK.sub("", result.text).strip()
-        return Attempt(result, text, await check(self.session, text, sources, on))
+        return Attempt(
+            result, text, await check(self.session, text, sources, on), sources=list(sources)
+        )
 
     async def _verify(
         self, question: str, sources: list[Hit], answer: str, on: date
@@ -361,7 +397,21 @@ class Pipeline:
         async def chat(messages, **kwargs):
             return await self.ai.chat(Task.VERIFY, messages, **kwargs)
 
-        return await verify(chat, question, sources, answer, on, self.history)
+        allowed_acts = None
+        if self.ai.config.corpus_navigation:
+            allowed_acts = {
+                f"{a.source}:{a.external_id}": a.short_title or a.title
+                for a in await self.session.scalars(select(Act).where(Act.is_tracked))
+            }
+        return await verify(
+            chat,
+            question,
+            sources,
+            answer,
+            on,
+            self.history,
+            allowed_acts=allowed_acts,
+        )
 
     async def _save(self, question: Question, answers: list[Answer], deid: DeidResult) -> Outcome:
         self.session.add(question)
@@ -371,4 +421,9 @@ class Pipeline:
         self.session.add_all(answers)
         await self.session.commit()
         final = next(a for a in answers if a.is_final)
-        return Outcome(question=question, answer=final, mapping=deid.mapping)
+        return Outcome(
+            question=question,
+            answer=final,
+            mapping=deid.mapping,
+            grammar=self.ai.config.restore_grammar,
+        )

@@ -73,6 +73,8 @@ async def test_task_can_override_mode(client, admin):
     payload = config_payload()
     payload["mode"] = "api"
     payload["rerank"] = True  # локальный реранкер включается независимо от режима LLM
+    payload["corpus_navigation"] = True
+    payload["restore_grammar"] = False
     payload["tasks"]["embed"]["mode"] = "local"  # векторы остаются локальными
     resp = await client.put(f"{API}/config", json=payload, headers=admin)
     assert resp.status_code == 200, resp.text
@@ -80,6 +82,8 @@ async def test_task_can_override_mode(client, admin):
     assert effective["answer"]["mode"] == "api"
     assert (effective["embed"]["mode"], effective["embed"]["provider"]) == ("local", "ollama")
     assert (await client.get(f"{API}/config", headers=admin)).json()["config"]["rerank"] is True
+    saved = (await client.get(f"{API}/config", headers=admin)).json()["config"]
+    assert saved["corpus_navigation"] is True and saved["restore_grammar"] is False
 
 
 @pytest.mark.parametrize(

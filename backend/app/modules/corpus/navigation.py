@@ -4,8 +4,7 @@ import json
 import time
 from dataclasses import dataclass
 
-from app.evaluation.answer_dataset import fingerprint
-from app.evaluation.frozen_corpus import Snapshot
+from app.modules.corpus.snapshot import Snapshot, fingerprint
 from app.modules.search.retrieval import explicit_article_keys
 
 
