@@ -112,7 +112,8 @@ def install_identity_handlers(app) -> None:
         return JSONResponse(status_code=409, content={"detail": exc.detail})
 
     async def invalid(request, exc):
-        return JSONResponse(status_code=422, content={"detail": IDENTITY_ERROR})
+        detail = exc.detail if isinstance(exc, IdentityBindingError) else IDENTITY_ERROR
+        return JSONResponse(status_code=422, content={"detail": detail})
 
     async def validation(request, exc):
         if any("person_resolution" in error["loc"] for error in exc.errors()):
@@ -156,7 +157,8 @@ async def session_mapping(
         async with store.use(session_id, user_id) as mapping:
             yield mapping
     except (SessionExpired, SessionBusy) as exc:
-        raise HTTPException(409, str(exc)) from exc
+        code = "session_busy" if isinstance(exc, SessionBusy) else "session_expired"
+        raise HTTPException(409, {"code": code, "message": str(exc)}) from exc
     except SessionLimit as exc:
         raise HTTPException(429, str(exc)) from exc
 
@@ -355,8 +357,14 @@ class DeidClient:
             if isinstance(detail, dict):
                 if resp.status_code == 409 and detail.get("code") == "person_identity_required":
                     raise IdentityRequired(detail)
+                if resp.status_code == 409 and detail.get("code") == "session_busy":
+                    raise SessionBusy("Предыдущее сообщение ещё обрабатывается")
                 if resp.status_code == 422 and detail.get("code") == "invalid_person_resolution":
-                    raise IdentityBindingError("Некорректная привязка участников")
+                    raise IdentityBindingError(
+                        "Некорректная привязка участников",
+                        reason=detail.get("reason"),
+                        fresh_identity=detail.get("fresh_identity"),
+                    )
         if resp.status_code == 409:
             raise SessionExpired("Сеанс обезличивания недоступен; начните новый диалог")
         if resp.status_code == 429:

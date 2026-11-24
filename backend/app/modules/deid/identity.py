@@ -38,8 +38,14 @@ class IdentityRequired(Exception):
 
 
 class IdentityBindingError(ValueError):
-    def __init__(self, message: str):
+    def __init__(
+        self, message: str, *, reason: str | None = None, fresh_identity: dict | None = None
+    ):
         self.detail = {"code": "invalid_person_resolution", "message": message}
+        if reason is not None:
+            self.detail["reason"] = reason
+        if fresh_identity is not None:
+            self.detail["fresh_identity"] = fresh_identity
         super().__init__(message)
 
 

@@ -35,7 +35,9 @@ def _select(found: list[Entity], taken: list[tuple[int, int]] | None = None) -> 
     """Непересекающиеся находки; при пересечении побеждает более длинная."""
     chosen: list[Entity] = []
     spans = list(taken or [])
-    for ent in sorted(found, key=lambda e: (-(e.end - e.start), e.start)):
+    for ent in sorted(
+        found, key=lambda e: (-(e.end - e.start), e.source != "explicit_alias", e.start)
+    ):
         if all(ent.end <= s or ent.start >= e for s, e in spans):
             chosen.append(ent)
             spans.append((ent.start, ent.end))
@@ -45,9 +47,42 @@ def _select(found: list[Entity], taken: list[tuple[int, int]] | None = None) -> 
 def _key(kind: str, value: str) -> str:
     if kind == PERSON:
         morph = names.morph()
-        words = re.findall(r"[А-ЯЁа-яё]+", value)
+        words = re.findall(r"[^\W\d_]+", value)
         return " ".join(morph.parse(w)[0].normal_form for w in words) or value.lower()
     return re.sub(r"[\s\-()]", "", value.lower())
+
+
+def _known_aliases(text: str, mapping: dict[str, str] | None) -> list[Entity]:
+    """Повторное обнаружение подтверждённых имён, включая неизвестные словарю.
+
+    Здесь определяется только диапазон. Выбор человека всё равно требует 409.
+    Сравниваются целые слова, поэтому «Лис» не поглощает часть «лист».
+    """
+    aliases = {key for key in getattr(mapping, "aliases", {}) if not names.is_reference(key)}
+    if not aliases:
+        return []
+    trie = {}
+    for alias in aliases:
+        node = trie
+        for key in alias.split():
+            node = node.setdefault(key, {})
+        node[""] = True
+    words = list(re.finditer(r"[^\W\d_]+", text))
+    keys = [_key(PERSON, word.group()) for word in words]
+    found = []
+    for i, word in enumerate(words):
+        node = trie
+        for end in range(i + 1, len(words) + 1):
+            if end > i + 1 and not re.fullmatch(
+                r"[ \t.-]+", text[words[end - 2].end() : words[end - 1].start()]
+            ):
+                break
+            node = node.get(keys[end - 1])
+            if node is None:
+                break
+            if "" in node:
+                found.append(Entity(word.start(), words[end - 1].end(), PERSON, "confirmed_alias"))
+    return found
 
 
 class _Masker:
@@ -60,14 +95,17 @@ class _Masker:
         self.entities: list[dict[str, str]] = []
         self.mentions: dict[str, list[dict]] = defaultdict(list)
         self.unbound: set[tuple[int, int]] = set()
+        self.alias_edges: set[frozenset[str]] = set()
         for label, value in self.mapping.items():
             match = _PLACEHOLDER.fullmatch(label)
             if match:
                 kind, number = match.groups()
-                self.by_key[kind, _key(kind, value)].add(label)
+                if kind != PERSON or not names.is_reference(value):
+                    self.by_key[kind, _key(kind, value)].add(label)
                 self.counters[kind] = max(self.counters.get(kind, 0), int(number))
         for alias, labels in getattr(mapping, "aliases", {}).items():
-            self.by_key[PERSON, alias].update(labels)
+            if not names.is_reference(alias):
+                self.by_key[PERSON, alias].update(labels)
         self.previous = {key: set(labels) for key, labels in self.by_key.items()}
 
     def reserve(self, text: str) -> None:
@@ -97,11 +135,16 @@ class _Masker:
         else:
             label = self.new_label(kind, value)
             self.actors[participant] = label
-        labels.add(label)
+        # Местоимение — ссылка в этой фразе, а не псевдоним человека на будущее.
+        if kind != PERSON or not names.is_reference(value):
+            labels.add(label)
+            if kind == PERSON and names.is_reference(self.mapping[label]):
+                self.mapping[label] = value
         return label
 
     def apply(self, text, found, origins, bindings):
         parts, positions, pos = [], [], 0
+        last_person = None
         for ent in found:
             start, end = origins[ent.start][0], origins[ent.end - 1][1]
             participant = bindings.get((start, end)) if ent.type == PERSON else None
@@ -111,47 +154,90 @@ class _Masker:
             positions += origins[pos : ent.start] + [(start, end)] * len(label)
             pos = ent.end
             self.entities.append({"type": ent.type, "placeholder": label, "source": ent.source})
-            if ent.type == PERSON:
-                self.mentions[_key(PERSON, value)].append(
-                    {"start": start, "end": end, "placeholder": label}
-                )
+            if ent.type == PERSON and not names.is_reference(value):
+                key = _key(PERSON, value)
+                if (
+                    ent.source == "explicit_alias"
+                    and last_person is not None
+                    and ent.start - last_person[1] <= 120
+                    and not re.search(r"[.!?\n]", text[last_person[1] : ent.start])
+                ):
+                    self.alias_edges.add(frozenset((key, last_person[0])))
+                last_person = (key, ent.end)
+                self.mentions[key].append({"start": start, "end": end, "placeholder": label})
                 if participant is None:
                     self.unbound.add((start, end))
         parts.append(text[pos:])
         positions += origins[pos:]
         return "".join(parts), positions
 
-    def require_identity(self, original: str, masked: str) -> None:
+    def identity_detail(self, original: str, masked: str, *, force_all: bool = False) -> dict:
         groups = []
-        for key, mentions in self.mentions.items():
-            previous = sorted(self.previous.get((PERSON, key), set()))
-            has_unbound = any((m["start"], m["end"]) in self.unbound for m in mentions)
-            if has_unbound and (len(mentions) > 1 or previous):
-                groups.append({"mentions": mentions, "candidates": previous})
-        if groups:
-            raise IdentityRequired(
-                {
-                    "code": "person_identity_required",
-                    "message": "Уточните, какие упоминания относятся к одному человеку, "
-                    "а какие к разным. Повторите вопрос с привязками участников.",
-                    "text_sha256": hashlib.sha256(original.encode("utf-8")).hexdigest(),
-                    "masked_text": masked,
-                    "groups": groups,
+        pending = set(self.mentions) | {key for kind, key in self.previous if kind == PERSON}
+        while pending:
+            component = {min(pending)}
+            frontier = list(component)
+            pending -= component
+            while frontier:
+                key = frontier.pop()
+                related = {
+                    other
+                    for other in pending
+                    if names.possible_variant(key, other)
+                    or frozenset((key, other)) in self.alias_edges
                 }
+                pending -= related
+                component |= related
+                frontier.extend(related)
+            mentions = sorted(
+                [m for key in component for m in self.mentions.get(key, [])],
+                key=lambda mention: mention["start"],
             )
+            previous = sorted(
+                {label for key in component for label in self.previous.get((PERSON, key), set())}
+            )
+            has_unbound = any((m["start"], m["end"]) in self.unbound for m in mentions)
+            if mentions and has_unbound and (force_all or len(mentions) > 1 or previous):
+                groups.append(
+                    {
+                        "mentions": mentions,
+                        "candidates": previous,
+                        "reason": (
+                            "explicit_alias"
+                            if any(edge <= component for edge in self.alias_edges)
+                            else "name_variant"
+                            if len(component) > 1
+                            else "repeated_name"
+                        ),
+                    }
+                )
+        return {
+            "code": "person_identity_required",
+            "message": "Уточните, какие упоминания относятся к одному человеку, "
+            "а какие к разным. Повторите вопрос с привязками участников.",
+            "text_sha256": hashlib.sha256(original.encode("utf-8")).hexdigest(),
+            "masked_text": masked,
+            "groups": sorted(groups, key=lambda group: group["mentions"][0]["start"]),
+        }
+
+    def require_identity(self, original: str, masked: str) -> None:
+        detail = self.identity_detail(original, masked)
+        if detail["groups"]:
+            raise IdentityRequired(detail)
 
 
 def _bindings(text, resolution, found):
     if resolution is None:
         return {}, found
-    if resolution.text_sha256 != hashlib.sha256(text.encode("utf-8")).hexdigest():
-        raise IdentityBindingError("Текст изменился; получите новое уточнение участников")
     extra = []
     result = {}
     for binding in resolution.bindings:
         start, end = binding.start, binding.end
-        if end > len(text) or not re.fullmatch(
-            r"[^\W\d_]+\.?(?:(?:[ \t]+|-)[^\W\d_]+\.?)*", text[start:end]
+        if (
+            end > len(text)
+            or (start > 0 and (text[start - 1].isalpha() or text[start - 1] == "-"))
+            or (end < len(text) and (text[end].isalpha() or text[end] == "-"))
+            or not re.fullmatch(r"[^\W\d_]+(?:[. \t-]+[^\W\d_]+)*\.?", text[start:end])
         ):
             raise IdentityBindingError("Некорректный диапазон упоминания")
         overlapping = [e for e in found if start < e.end and e.start < end]
@@ -176,9 +262,18 @@ async def deidentify(
 ) -> DeidResult:
     masker = _Masker(mapping)
     masker.reserve(text)
-    bindings, found = _bindings(
-        text, person_resolution, _select([*rules.find(text), *names.find(text)])
-    )
+    found = _select([*rules.find(text), *names.find(text), *_known_aliases(text, mapping)])
+    if (
+        person_resolution is not None
+        and person_resolution.text_sha256 != hashlib.sha256(text.encode("utf-8")).hexdigest()
+    ):
+        masked, _ = masker.apply(text, found, [(i, i + 1) for i in range(len(text))], {})
+        raise IdentityBindingError(
+            "Текст изменился; подтвердите участников заново или введите вопрос текстом",
+            reason="text_changed",
+            fresh_identity=masker.identity_detail(text, masked, force_all=True),
+        )
+    bindings, found = _bindings(text, person_resolution, found)
     masked, origins = masker.apply(text, found, [(i, i + 1) for i in range(len(text))], bindings)
     masker.require_identity(text, masked)
     llm_info = None
@@ -195,7 +290,9 @@ async def deidentify(
         if isinstance(mapping, PersonMapping):
             mapping.actors = masker.actors.copy()
             mapping.aliases = {
-                key: set(labels) for (kind, key), labels in masker.by_key.items() if kind == PERSON
+                key: set(labels)
+                for (kind, key), labels in masker.by_key.items()
+                if kind == PERSON and labels
             }
     return DeidResult(text=masked, entities=masker.entities, mapping=masker.mapping, llm=llm_info)
 

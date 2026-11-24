@@ -182,3 +182,155 @@ async def test_evaluation_does_not_count_withheld_identity_pairs_as_success():
     assert row["identity_merges"] is None and row["identity_splits"] is None
     assert row["identity_pairs_evaluated"] == 0 and row["identity_pairs_unresolved"] == 1
     assert report["summary"]["identity_clarifications"] == 1
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        ("Александр Иванов", "Александр"),
+        ("Александр", "Саша"),
+        ("Александра", "Саше"),
+        ("Дмитрий", "Дима"),
+        ("Вячеслав", "Слава"),
+        ("Иванов Иван Иванович", "Иванов И.И."),
+    ],
+)
+@pytest.mark.parametrize("same", [False, True])
+async def test_name_variants_are_only_suggestions_and_require_confirmation(left, right, same):
+    text = f"Работник {left} пришёл. Работник {right} получил копию."
+    state = PersonMapping()
+    with pytest.raises(IdentityRequired) as raised:
+        await deidentify(text, mapping=state)
+    assert not state
+    group = raised.value.detail["groups"][0]
+    assert group["reason"] == "name_variant"
+    assert [text[m["start"] : m["end"]] for m in group["mentions"]] == [left, right]
+    result = await deidentify(
+        text,
+        mapping=state,
+        person_resolution=resolution(text, (left, "a"), (right, "a" if same else "b")),
+    )
+    labels = [e["placeholder"] for e in result.entities]
+    assert labels == ["[ФИО_1]", "[ФИО_1]" if same else "[ФИО_2]"]
+
+
+async def test_distinct_full_names_do_not_become_variants_from_a_shared_first_name():
+    result = await deidentify("Александр Иванов и Александр Петров пришли.")
+    assert result.text == "[ФИО_1] и [ФИО_2] пришли."
+
+
+async def test_incompatible_initials_are_not_suggested_as_variants():
+    result = await deidentify("Иванов Иван Иванович и Иванов А.П. пришли.")
+    assert result.text == "[ФИО_1] и [ФИО_2] пришли."
+
+
+async def test_short_form_in_new_turn_offers_all_compatible_existing_people():
+    state = PersonMapping()
+    await deidentify("Александр Иванов и Александр Петров пришли.", mapping=state)
+    with pytest.raises(IdentityRequired) as raised:
+        await deidentify("Саша получил копию.", mapping=state)
+    assert raised.value.detail["groups"][0]["candidates"] == ["[ФИО_1]", "[ФИО_2]"]
+    assert len(state) == 2
+
+
+@pytest.mark.parametrize("alias", ["Рыжий", "Fox"])
+async def test_explicit_alias_requires_confirmation_and_is_detected_in_later_turn(alias):
+    text = f"{NAME} по прозвищу {alias} пришёл."
+    state = PersonMapping()
+    with pytest.raises(IdentityRequired) as raised:
+        await deidentify(text, mapping=state)
+    assert raised.value.detail["groups"][0]["reason"] == "explicit_alias"
+    assert not state and not state.aliases
+    await deidentify(
+        text,
+        mapping=state,
+        person_resolution=resolution(text, (NAME, "a"), (alias, "a")),
+    )
+    later = f"{alias.lower()} получил копию."
+    before = state.copy()
+    with pytest.raises(IdentityRequired) as raised:
+        await deidentify(later, mapping=state)
+    group = raised.value.detail["groups"][0]
+    assert group["candidates"] == ["[ФИО_1]"]
+    assert alias.lower() not in raised.value.detail["masked_text"]
+    assert state == before and state.aliases == before.aliases
+    result = await deidentify(
+        later,
+        mapping=state,
+        person_resolution=resolution(later, (alias.lower(), "[ФИО_1]")),
+    )
+    assert result.text == "[ФИО_1] получил копию."
+    assert state["[ФИО_1]"] == NAME
+
+
+async def test_known_alias_matches_whole_words_only():
+    state = PersonMapping()
+    text = "Человек по прозвищу Лис пришёл."
+    await deidentify(text, mapping=state, person_resolution=resolution(text, ("Лис", "a")))
+    result = await deidentify("лист подписан", mapping=state)
+    assert result.text == "лист подписан"
+
+
+async def test_user_pronoun_binding_does_not_create_a_persistent_name_alias():
+    state = PersonMapping()
+    await deidentify(NAME + " пришёл.", mapping=state)
+    before = state.aliases.copy()
+    text = "он получил копию, ему ответили."
+    result = await deidentify(
+        text,
+        mapping=state,
+        person_resolution=resolution(text, ("он", "[ФИО_1]"), ("ему", "[ФИО_1]")),
+    )
+    assert result.text == "[ФИО_1] получил копию, [ФИО_1] ответили."
+    assert state.aliases == before and state["[ФИО_1]"] == NAME
+    assert (await deidentify("он ушёл", mapping=state)).text == "он ушёл"
+
+
+async def test_pronoun_before_name_does_not_become_the_canonical_name():
+    state = PersonMapping()
+    text = "Он пришёл. Это Иван."
+    result = await deidentify(
+        text,
+        mapping=state,
+        person_resolution=resolution(text, ("Он", "a"), ("Иван", "a")),
+    )
+    assert result.text == "[ФИО_1] пришёл. Это [ФИО_1]."
+    assert state["[ФИО_1]"] == "Иван" and "он" not in state.aliases
+
+
+async def test_without_user_binding_pronouns_are_not_silently_resolved():
+    result = await deidentify("Иван и Пётр пришли. Он получил копию.")
+    assert result.text == "[ФИО_1] и [ФИО_2] пришли. Он получил копию."
+
+
+@pytest.mark.parametrize("text,word", [("закон", "он"), ("работник-саша", "саша")])
+async def test_manual_mentions_cannot_cut_a_word(text, word):
+    with pytest.raises(IdentityBindingError):
+        await deidentify(text, person_resolution=resolution(text, (word, "a")))
+
+
+async def test_detected_initials_can_be_bound_without_spaces_between_them():
+    text = "Сидоренко А.В. пришёл. Сидоренко А.В. ушёл."
+    result = await deidentify(
+        text,
+        person_resolution=resolution(text, ("Сидоренко А.В.", "a"), ("Сидоренко А.В.", "b")),
+    )
+    assert result.text == "[ФИО_1] пришёл. [ФИО_2] ушёл."
+
+
+async def test_stale_binding_has_fresh_preview_without_mutation_even_after_disambiguation_ends():
+    state = PersonMapping()
+    stale = resolution(TEXT, (NAME, "a"), (NAME, "b"))
+    changed = NAME + " получил копию."
+    with pytest.raises(IdentityBindingError) as raised:
+        await deidentify(changed, mapping=state, person_resolution=stale)
+    assert not state and not state.aliases and not state.actors
+    detail = raised.value.detail
+    assert detail["code"] == "invalid_person_resolution" and detail["reason"] == "text_changed"
+    fresh = detail["fresh_identity"]
+    assert fresh["text_sha256"] == hashlib.sha256(changed.encode()).hexdigest()
+    assert fresh["masked_text"] == "[ФИО_1] получил копию."
+    assert fresh["groups"][0]["mentions"] == [
+        {"start": 0, "end": len(NAME), "placeholder": "[ФИО_1]"}
+    ]
+    assert "Иванов" not in json.dumps(detail, ensure_ascii=False)
