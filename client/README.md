@@ -19,9 +19,10 @@ if client_dir.is_dir():
     app.mount("/client", StaticFiles(directory=client_dir, html=True), name="client")
 ```
 
-Этот hook нужен в `backend/app/main.py` и выполняется корневым исполнителем.
+Этот hook подключён в `backend/app/main.py` корневым исполнителем.
 В Docker необходимо скопировать/подключить `client/` в соответствующий путь
 контейнера либо отдельно отдать его nginx с proxy `/api/v1` к backend.
+В текущем Compose API уже имеет bind mount `./client:/client:ro`.
 Не открывать HTML через `file://`; Web Crypto для ручного режима требует
 HTTPS или localhost. Для испытаний UI без настоящего API:
 

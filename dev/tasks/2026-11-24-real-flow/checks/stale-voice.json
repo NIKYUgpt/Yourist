@@ -1,0 +1,31 @@
+{
+  "status_code": 422,
+  "elapsed_s": 5.669,
+  "kind": "real_stt_intentionally_stale_hash",
+  "result": {
+    "detail": {
+      "code": "invalid_person_resolution",
+      "message": "Текст изменился; подтвердите участников заново или введите вопрос текстом",
+      "reason": "text_changed",
+      "fresh_identity": {
+        "code": "person_identity_required",
+        "message": "Уточните, какие упоминания относятся к одному человеку, а какие к разным. Повторите вопрос с привязками участников.",
+        "text_sha256": "a229ce04e7753bf6d1bad9e5bf310e3f70f6b15226ddf32e7a05378e4fd7fcf7",
+        "masked_text": "Я [ФИО_1] Письменно запросил документы о работе За сколько дней их должны выдать?",
+        "groups": [
+          {
+            "mentions": [
+              {
+                "start": 2,
+                "end": 22,
+                "placeholder": "[ФИО_1]"
+              }
+            ],
+            "candidates": [],
+            "reason": "repeated_name"
+          }
+        ]
+      }
+    }
+  }
+}

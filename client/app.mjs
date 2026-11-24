@@ -93,7 +93,14 @@ function render() {
   $('answer-section').hidden = !flow.result;
   if (flow.result) {
     $('answer-text').textContent = flow.result.answer?.text || 'Ответ отсутствует.';
-    $('answer-verdict').textContent = `Статус проверки: ${flow.result.answer?.verdict || flow.result.status}`;
+    const citationStatus = {
+      passed: 'Ссылки проверены. Правовой вывод требует отдельной проверки.',
+      warnings: 'Есть замечания к ссылкам — проверьте источники.',
+      failed: 'В ссылках обнаружены ошибки — ответ требует проверки.',
+      no_sources: 'Подходящие источники не найдены.',
+    };
+    $('answer-verdict').textContent = citationStatus[flow.result.answer?.verdict]
+      || 'Проверка ссылок не завершена.';
     $('sources').replaceChildren(...(flow.result.answer?.sources || []).map(source => {
       const item = document.createElement('li');
       item.textContent = source.title;

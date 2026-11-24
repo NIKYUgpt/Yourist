@@ -3,10 +3,12 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.core import health
@@ -52,7 +54,18 @@ def create_app() -> FastAPI:
             if isinstance(exc, SessionLimit)
             else 409
         )
-        return JSONResponse(status_code=code, content={"detail": str(exc)})
+        reason = (
+            "deid_unavailable"
+            if isinstance(exc, DeidUnavailable)
+            else "session_limit"
+            if isinstance(exc, SessionLimit)
+            else "session_busy"
+            if isinstance(exc, SessionBusy)
+            else "session_expired"
+        )
+        return JSONResponse(
+            status_code=code, content={"detail": {"code": reason, "message": str(exc)}}
+        )
 
     for exception in (DeidUnavailable, SessionBusy, SessionExpired, SessionLimit):
         app.add_exception_handler(exception, deid_error)
@@ -69,6 +82,9 @@ def create_app() -> FastAPI:
     app.include_router(ai_router, prefix="/api/v1")
     app.include_router(search_router, prefix="/api/v1")
     app.include_router(assistant_router, prefix="/api/v1")
+    client = Path(__file__).resolve().parents[2] / "client"
+    if client.is_dir():
+        app.mount("/client", StaticFiles(directory=client, html=True), name="client")
     return app
 
 

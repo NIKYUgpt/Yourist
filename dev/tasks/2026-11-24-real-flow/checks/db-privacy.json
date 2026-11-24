@@ -1,0 +1,6 @@
+{
+  "questions": 11,
+  "answer_attempts": 12,
+  "source_name_leaks": 0,
+  "scope": "question/answer text,trace,report; synthetic source names only"
+}
