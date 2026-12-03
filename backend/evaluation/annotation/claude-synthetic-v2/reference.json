@@ -1,0 +1,640 @@
+{
+  "kind": "synthetic_claude",
+  "dataset_sha256": "be9609949e75c3a3aa0a9f49a26b2d9e89677a6a446a413fd14c1c5193d61650",
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "completed_on": "2026-12-04",
+  "prompt_sha256": "721a7602ec2ca1dfa3b3c141981de71dba867c0c95c22c09cdace99baf01e0fa",
+  "submission_sha256": "f09db9ce04326e4d660223972a15f51b963a2cd2068adb5a40e6df2d2836b939",
+  "cases": [
+    {
+      "case_id": "N01",
+      "snapshot_sha256": "ed2bddeccf45d990f4279eca259e2cdbdd52ff9dc448a813eace4f34c4240cc2",
+      "label": {
+        "answerability": "answerable",
+        "issues": [
+          {
+            "id": "split_parts",
+            "decision": "entailed",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Ст. 125 ТК РФ допускает деление отпуска на части по соглашению сторон без ограничения числа частей, при условии что хотя бы одна часть не менее 14 календарных дней; работник планирует часть в 14 дней, поэтому довод работодателя о двух частях в норме не закреплён.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "125",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "471270",
+                  "content_sha256": "9a3a90861a772698a4afb99b1063b2d91e48ca6593768f53a0df9e8969f6d8a3",
+                  "quote": "По соглашению между работником и работодателем ежегодный оплачиваемый отпуск может быть разделен на части. При этом хотя бы одна из частей этого отпуска должна быть не менее 14 календарных дней.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N02",
+      "snapshot_sha256": "f44fcf5ba9eaaeee47b581eed69172d36fffa59f2f0451f4ac81c19870032142",
+      "label": {
+        "answerability": "answerable",
+        "issues": [
+          {
+            "id": "remainder_days",
+            "decision": "contradicted",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "По ст. 125 ч. 2 отзыв допускается с согласия работника, а неиспользованная из-за отзыва часть отпуска должна быть предоставлена по выбору работника в течение текущего рабочего года или присоединена к отпуску следующего года; согласие на выход не означает потерю дней.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "125",
+                  "part": "2",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "9a3a90861a772698a4afb99b1063b2d91e48ca6593768f53a0df9e8969f6d8a3",
+                  "quote": "Неиспользованная в связи с этим часть отпуска должна быть предоставлена по выбору работника в удобное для него время в течение текущего рабочего года или присоединена к отпуску за следующий рабочий год.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N03",
+      "snapshot_sha256": "14718e68ba81bc4d590a19472c5c573e31d653460fa840cd287c046c101ccb9b",
+      "label": {
+        "answerability": "answerable",
+        "issues": [
+          {
+            "id": "annual_cap",
+            "decision": "contradicted",
+            "conditions": [],
+            "exceptions": [
+              "Случаи, прямо предусмотренные Трудовым кодексом РФ, когда предел не применяется"
+            ],
+            "rationale": "Ст. 99 ч. 6 устанавливает предел 120 часов в год для каждого работника; согласие работника предел не снимает, исключения только случаи, прямо предусмотренные Кодексом.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "99",
+                  "part": "6",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "b226bb7b58dae2d48efda5bf882e711e7448be4cc9a26f5eccfa1e9f3a70dc64",
+                  "quote": "Продолжительность сверхурочной работы не должна превышать для каждого работника 4 часов в течение двух дней подряд и 120 часов в год, за исключением случаев, предусмотренных настоящим Кодексом.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          },
+          {
+            "id": "daily_cap",
+            "decision": "entailed",
+            "conditions": [],
+            "exceptions": [
+              "Случаи, предусмотренные Трудовым кодексом РФ, когда предел не применяется (например, работы при катастрофе или аварии)"
+            ],
+            "rationale": "Предел сверхурочной работы — 4 часа в течение двух дней подряд (ст. 99 ч. 6). Работник оставался по 5 часов два дня подряд, то есть около 10 часов за два дня, что превышает 4 часа; согласие работника предел не отменяет.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "99",
+                  "part": "6",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "b226bb7b58dae2d48efda5bf882e711e7448be4cc9a26f5eccfa1e9f3a70dc64",
+                  "quote": "Продолжительность сверхурочной работы не должна превышать для каждого работника 4 часов в течение двух дней подряд и 120 часов в год, за исключением случаев, предусмотренных настоящим Кодексом.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N04",
+      "snapshot_sha256": "ed2bddeccf45d990f4279eca259e2cdbdd52ff9dc448a813eace4f34c4240cc2",
+      "label": {
+        "answerability": "missing_authority",
+        "issues": [
+          {
+            "id": "night_premium",
+            "decision": "entailed",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Ночное время — с 22 до 6 часов (ст. 96 ч. 1); каждый час работы в ночное время оплачивается в повышенном размере (ст. 154 ч. 1). Включение ночных часов в оклад без отдельной повышенной оплаты не соответствует норме.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "154",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "471270",
+                  "content_sha256": "de5aef9552d6205a79b4d6e188e04311119e273ac4d4682c6b8d5930f971c762",
+                  "quote": "Каждый час работы в ночное время оплачивается в повышенном размере по сравнению с работой в нормальных условиях",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                },
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "96",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "471270",
+                  "content_sha256": "44a4404c73a419a3169f561da527fcdac5f9b65e43013b1f4572e0e2bf24e614",
+                  "quote": "Ночное время - время с 22 часов до 6 часов.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          },
+          {
+            "id": "night_minimum",
+            "decision": "undetermined",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "ТК РФ (ст. 154 ч. 2) лишь отсылает: минимальные размеры повышения устанавливает Правительство РФ. Конкретного числа в ТК РФ нет, поэтому утверждение о 20 процентах по снимку ТК проверить нельзя.",
+            "evidence_alternatives": [],
+            "evidence_status": "unavailable",
+            "evidence_unavailable_reason": "Минимальный размер повышения оплаты за ночное время установлен не ТК РФ, а актом Правительства РФ (ст. 154 ч. 2 только отсылает к нему); такого акта в корпусе ТК РФ нет."
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": [
+          "Акт Правительства РФ, устанавливающий минимальные размеры повышения оплаты труда за работу в ночное время"
+        ]
+      }
+    },
+    {
+      "case_id": "N05",
+      "snapshot_sha256": "f44fcf5ba9eaaeee47b581eed69172d36fffa59f2f0451f4ac81c19870032142",
+      "label": {
+        "answerability": "answerable",
+        "issues": [
+          {
+            "id": "internal_ok",
+            "decision": "contradicted",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Работник вправе заключить трудовой договор о другой работе у того же работодателя в свободное время (внутреннее совместительство, ст. 60.1 ч. 1); трудовой договор заключается в письменной форме (ст. 67 ч. 1). Устной договорённости недостаточно (устно оформленный договор считается заключённым лишь при фактическом допуске к работе, но работодатель обязан оформить его письменно).",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "60.1",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "d078b3c54d53957e785924153543d4962c91aec0a38b8a9360ba5a9c6f9eb292",
+                  "quote": "Работник имеет право заключать трудовые договоры о выполнении в свободное от основной работы время другой регулярной оплачиваемой работы у того же работодателя (внутреннее совместительство)",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                },
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "67",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "63eca5cbda1a8e027564562cc14f0f76834bab3749a8b33731008d770833d85d",
+                  "quote": "Трудовой договор заключается в письменной форме, составляется в двух экземплярах",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N06",
+      "snapshot_sha256": "14718e68ba81bc4d590a19472c5c573e31d653460fa840cd287c046c101ccb9b",
+      "label": {
+        "answerability": "missing_facts",
+        "issues": [
+          {
+            "id": "notice_term",
+            "decision": "contradicted",
+            "conditions": [],
+            "exceptions": [
+              "По письменному согласию работника договор можно расторгнуть раньше с выплатой дополнительной компенсации (ст. 180 ч. 3)"
+            ],
+            "rationale": "Ст. 180 ч. 2: о предстоящем увольнении в связи с сокращением работников предупреждают персонально и под роспись не менее чем за два месяца; одного месяца недостаточно.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "180",
+                  "part": "2",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "a83649751fb697efede2099a77c0791436cff6a952ead69c36213cdadb55d5a2",
+                  "quote": "работники предупреждаются работодателем персонально и под роспись не менее чем за два месяца до увольнения",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          },
+          {
+            "id": "severance",
+            "decision": "conditional",
+            "conditions": [
+              "Если период трудоустройства превысит один месяц со дня увольнения: заработок за второй месяц (или его часть пропорционально) положен",
+              "Если работник трудоустроится в течение месяца: выплата за второй месяц не положена"
+            ],
+            "exceptions": [],
+            "rationale": "Ст. 178 ч. 2: средний месячный заработок за второй месяц выплачивается, если период трудоустройства превышает один месяц (или его часть пропорционально). Неизвестно, когда работник найдёт работу.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "178",
+                  "part": "2",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "ed17d38ff5109ef6362b1e4ca350c89e1a658a49074ea1f48147582493afa72f",
+                  "quote": "превышает один месяц, работодатель обязан выплатить ему средний месячный заработок за второй месяц со дня увольнения или его часть пропорционально периоду трудоустройства, приходящемуся на этот месяц",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [
+          "Когда и будет ли работник трудоустроен после увольнения",
+          "Основание увольнения: сокращение численности или штата подтверждено"
+        ],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N07",
+      "snapshot_sha256": "ed2bddeccf45d990f4279eca259e2cdbdd52ff9dc448a813eace4f34c4240cc2",
+      "label": {
+        "answerability": "answerable",
+        "issues": [
+          {
+            "id": "pregnant_guard",
+            "decision": "entailed",
+            "conditions": [],
+            "exceptions": [
+              "Ликвидация организации или прекращение деятельности индивидуальным предпринимателем (в фактах не указаны)"
+            ],
+            "rationale": "Ст. 261 ч. 1: расторжение договора по инициативе работодателя с беременной женщиной не допускается, кроме ликвидации организации или прекращения деятельности ИП; увольнение за прогул по инициативе работодателя под исключение не подпадает.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "261",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "471270",
+                  "content_sha256": "c9080f37aa236cf903915a0bb18bf74fe04b51d9b9de2d9abee5e3421f5d2111",
+                  "quote": "Расторжение трудового договора по инициативе работодателя с беременной женщиной не допускается, за исключением случаев ликвидации организации либо прекращения деятельности индивидуальным предпринимателем.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N08",
+      "snapshot_sha256": "f44fcf5ba9eaaeee47b581eed69172d36fffa59f2f0451f4ac81c19870032142",
+      "label": {
+        "answerability": "missing_facts",
+        "issues": [
+          {
+            "id": "liability_size",
+            "decision": "conditional",
+            "conditions": [
+              "Если не установлено ни одного основания ст. 243 ч. 1: ответственность в пределах среднего месячного заработка, полная стоимость не взыскивается",
+              "Если есть основание ст. 243 ч. 1 (например, опьянение, административное правонарушение, ущерб не при исполнении трудовых обязанностей): возможна полная ответственность"
+            ],
+            "exceptions": [],
+            "rationale": "По ст. 241 общее правило: ответственность в пределах среднего месячного заработка. Полная ответственность возможна только в случаях ст. 243 ч. 1; договора о полной ответственности нет и ущерб причинён по неосторожности, но прочие обстоятельства (опьянение, административное правонарушение, ущерб не при исполнении обязанностей) неизвестны.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "241",
+                  "part": null,
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "f1fe5fcbf28be0e73720dbf46f632c96ba7372596e3ab8e114068e5aa7aa27c5",
+                  "quote": "За причиненный ущерб работник несет материальную ответственность в пределах своего среднего месячного заработка, если иное не предусмотрено настоящим Кодексом или иными федеральными законами.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                },
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "243",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "f5de971fd34e663a61324cc2f07138f468ff91ba7a3b6f5eb744943b3466d28d",
+                  "quote": "Материальная ответственность в полном размере причиненного ущерба возлагается на работника в следующих случаях:",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [
+          "Состояние работника при причинении ущерба (опьянение)",
+          "Установлено ли административное правонарушение",
+          "Причинён ли ущерб при исполнении трудовых обязанностей",
+          "Размер прямого действительного ущерба"
+        ],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N09",
+      "snapshot_sha256": "14718e68ba81bc4d590a19472c5c573e31d653460fa840cd287c046c101ccb9b",
+      "label": {
+        "answerability": "missing_facts",
+        "issues": [
+          {
+            "id": "idle_pay",
+            "decision": "conditional",
+            "conditions": [
+              "Если простой по причинам, не зависящим от работодателя и работника: не менее двух третей оклада/тарифной ставки пропорционально времени простоя",
+              "Если по вине работодателя: не менее двух третей средней заработной платы, не оклада",
+              "Если по вине работника: простой не оплачивается"
+            ],
+            "exceptions": [],
+            "rationale": "Размер оплаты простоя зависит от причины: по причинам вне контроля сторон — не менее двух третей тарифной ставки или оклада (ст. 157 ч. 2); по вине работодателя — не менее двух третей средней заработной платы (ч. 1); по вине работника не оплачивается (ч. 3). Чья вина в поломке, неизвестно.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "157",
+                  "part": "2",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "c4583f49211974860010235f3770dc7e8b7d94fe6873c77a9c8dfb52b38899f8",
+                  "quote": "Время простоя по причинам, не зависящим от работодателя и работника, оплачивается в размере не менее двух третей тарифной ставки, оклада (должностного оклада), рассчитанных пропорционально времени простоя.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                },
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "157",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "c4583f49211974860010235f3770dc7e8b7d94fe6873c77a9c8dfb52b38899f8",
+                  "quote": "Время простоя (статья 72.2 настоящего Кодекса) по вине работодателя оплачивается в размере не менее двух третей средней заработной платы работника",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                },
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "157",
+                  "part": "3",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "486015",
+                  "content_sha256": "c4583f49211974860010235f3770dc7e8b7d94fe6873c77a9c8dfb52b38899f8",
+                  "quote": "Время простоя по вине работника не оплачивается.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [
+          "Чья вина в поломке оборудования (работодателя, работника или иные причины)"
+        ],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N10",
+      "snapshot_sha256": "ed2bddeccf45d990f4279eca259e2cdbdd52ff9dc448a813eace4f34c4240cc2",
+      "label": {
+        "answerability": "missing_facts",
+        "issues": [
+          {
+            "id": "delay_comp",
+            "decision": "undetermined",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Ст. 236 ч. 1: компенсация считается как не ниже 1/150 ключевой ставки ЦБ от невыплаченной суммы за каждый день задержки. Сумма долга и ставка за период неизвестны, поэтому итог (5000 рублей) определить нельзя.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "236",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "471270",
+                  "content_sha256": "6108c7b71945345acc44dcd5a7e0eed67badc27a261eb7d917794badac7dfac7",
+                  "quote": "работодатель обязан выплатить их с уплатой процентов (денежной компенсации) в размере не ниже одной сто пятидесятой действующей в это время ключевой ставки Центрального банка Российской Федерации от начисленных, но не выплаченных в срок сумм",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [
+          "Сумма невыплаченной задолженности",
+          "Значение ключевой ставки в период задержки"
+        ],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N11",
+      "snapshot_sha256": "f44fcf5ba9eaaeee47b581eed69172d36fffa59f2f0451f4ac81c19870032142",
+      "label": {
+        "answerability": "missing_facts",
+        "issues": [
+          {
+            "id": "explanation_required",
+            "decision": "entailed",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Ст. 193 ч. 1: до применения взыскания работодатель должен затребовать письменное объяснение. Не запросил — нарушен порядок; очевидность факта опоздания обязанность не снимает (непредоставление объяснения работником не мешает взысканию, но запросить его нужно).",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "193",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "79dbdcff6c882313fc197ce13a1b96f5e7ab6310be0698ed7487b3580c2d6a1c",
+                  "quote": "До применения дисциплинарного взыскания работодатель должен затребовать от работника письменное объяснение.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          },
+          {
+            "id": "appeal_term",
+            "decision": "undetermined",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Причина опоздания неизвестна, поэтому нельзя утверждать, что она была уважительной. Норма об объяснении (ст. 193 ч. 1) касается порядка получения причин, но сами причины в фактах не названы.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "193",
+                  "part": "1",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "457665",
+                  "content_sha256": "79dbdcff6c882313fc197ce13a1b96f5e7ab6310be0698ed7487b3580c2d6a1c",
+                  "quote": "До применения дисциплинарного взыскания работодатель должен затребовать от работника письменное объяснение.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [
+          "Причина опоздания"
+        ],
+        "missing_authorities": []
+      }
+    },
+    {
+      "case_id": "N12",
+      "snapshot_sha256": "24978c8dcb40d8b7c8ffa3f7612be66d068a907fc4fe265cf766cf6f22c17330",
+      "label": {
+        "answerability": "answerable",
+        "issues": [
+          {
+            "id": "reason_needed",
+            "decision": "entailed",
+            "conditions": [],
+            "exceptions": [],
+            "rationale": "Ст. 57 ч. 2: обязательное условие трудового договора при заключении срочного договора — срок действия и обстоятельства (причины), послужившие основанием для срочности.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "57",
+                  "part": "2",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "492286",
+                  "content_sha256": "e3b7160e4d9ca26cea72c2956c2bf1ddd8e866f24f60bc8d134401c22d4f8ec4",
+                  "quote": "а в случае, когда заключается срочный трудовой договор, - также срок его действия и обстоятельства (причины), послужившие основанием для заключения срочного трудового договора в соответствии с настоящим Кодексом или иным федеральным законом",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          },
+          {
+            "id": "no_reason_effect",
+            "decision": "contradicted",
+            "conditions": [],
+            "exceptions": [
+              "Если суд установит отсутствие достаточных оснований для срочности, договор считается заключённым на неопределённый срок (ст. 58 ч. 5)"
+            ],
+            "rationale": "Ст. 57 ч. 3: отсутствие обязательных условий не делает договор незаключённым, его нужно дополнить. Ст. 58 ч. 5: срочный договор считается заключённым на неопределённый срок при отсутствии достаточных оснований, установленных судом. Спора и решения суда нет, поэтому автоматически договор не становится бессрочным.",
+            "evidence_alternatives": [
+              [
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "57",
+                  "part": "3",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "492286",
+                  "content_sha256": "e3b7160e4d9ca26cea72c2956c2bf1ddd8e866f24f60bc8d134401c22d4f8ec4",
+                  "quote": "Если при заключении трудового договора в него не были включены какие-либо сведения и (или) условия из числа предусмотренных частями первой и второй настоящей статьи, то это не является основанием для признания трудового договора незаключенным или его расторжения.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                },
+                {
+                  "act": "pravo_actual:64284",
+                  "article": "58",
+                  "part": "5",
+                  "point": null,
+                  "paragraph": null,
+                  "redaction": "492286",
+                  "content_sha256": "2b9572b99679a7b0596d6c5fa28f03f32ec22d073a47839751b701d8d47127d1",
+                  "quote": "Трудовой договор, заключенный на определенный срок при отсутствии достаточных к тому оснований, установленных судом, считается заключенным на неопределенный срок.",
+                  "source_url": "http://actual.pravo.gov.ru/"
+                }
+              ]
+            ],
+            "evidence_status": "supported",
+            "evidence_unavailable_reason": null
+          }
+        ],
+        "missing_facts": [],
+        "missing_authorities": []
+      }
+    }
+  ]
+}
