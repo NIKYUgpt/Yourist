@@ -8,7 +8,11 @@
    с перечнем ошибок.
 5. Проверяющая модель сверяет лучший ответ с источниками; если вывод
    не подтверждается или есть серьёзные замечания — ещё одна попытка с ними.
-Из всех попыток остаётся лучшая: меньше ошибок в ссылках, затем лучше вердикт проверки.
+6. Если в вопросе несколько ФИО без указанных ролей, а ответ назначает им роли
+   работника и работодателя (roles.py), это тоже повод для повторной попытки;
+   если нарушение осталось в лучшей попытке, она не считается подтверждённой.
+Из всех попыток остаётся лучшая: без нарушений ролей, меньше ошибок в ссылках,
+затем лучше вердикт проверки.
 """
 
 import re
@@ -23,12 +27,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.ai.profiles import ModelRef, Task
 from app.modules.ai.providers.base import ChatResult, Message, ProviderError, Timer
 from app.modules.ai.service import AIGateway
-from app.modules.assistant import prompts
+from app.modules.assistant import prompts, roles
 from app.modules.assistant.analysis import Analysis, analyze, is_compound, sentences
 from app.modules.assistant.citations import CheckReport, check
 from app.modules.assistant.context import contextualize, fallback_query
 from app.modules.assistant.models import Answer, Dialog, Question, QuestionSource, QuestionStatus
-from app.modules.assistant.verifier import RANK, Verification, needs_revision, revision, verify
+from app.modules.assistant.verifier import (
+    RANK,
+    UNSUPPORTED,
+    Verification,
+    needs_revision,
+    revision,
+    verify,
+)
 from app.modules.corpus.models import Act
 from app.modules.deid.api import DeidClient
 from app.modules.deid.identity import PersonResolution
@@ -58,6 +69,8 @@ class Attempt:
     report: CheckReport
     verification: Verification | None = None
     sources: list[Hit] = field(default_factory=list)
+    # роли, назначенные меткам без указания пользователя: (метка, роль)
+    role_issues: list[tuple[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -115,12 +128,12 @@ def _verification_brief(v: Verification | None) -> dict[str, Any] | None:
 
 
 def _better(a: Attempt, b: Attempt) -> Attempt:
-    """Меньше ошибок в ссылках, лучше вердикт проверки, меньше предупреждений;
+    """Без нарушений ролей, меньше ошибок в ссылках, лучше вердикт проверки, меньше предупреждений;
     при равенстве — более поздняя попытка."""
 
-    def cost(x: Attempt) -> tuple[int, int, int]:
+    def cost(x: Attempt) -> tuple[bool, int, int, int]:
         rank = RANK[x.verification.verdict] if x.verification else 1
-        return len(x.report.errors), rank, len(x.report.issues)
+        return bool(x.role_issues), len(x.report.errors), rank, len(x.report.issues)
 
     return a if cost(a) < cost(b) else b
 
@@ -270,14 +283,19 @@ class Pipeline:
         attempts: list[Attempt] = []
         try:
             for _ in range(MAX_ATTEMPTS):
-                attempt = await self._answer(messages, sources, on, max_tokens)
+                attempt = await self._answer(messages, sources, on, max_tokens, deid.text)
                 attempts.append(attempt)
-                if attempt.report.verdict != "failed":
+                if attempt.report.verdict != "failed" and not attempt.role_issues:
                     break
+                fixes = []
+                if attempt.report.verdict == "failed":
+                    fixes.append(prompts.correction(attempt.report))
+                if attempt.role_issues:
+                    fixes.append(roles.correction(attempt.role_issues, deid.text, self.history))
                 messages = [
                     *messages,
                     {"role": "assistant", "content": attempt.text},
-                    {"role": "user", "content": prompts.correction(attempt.report)},
+                    {"role": "user", "content": "\n\n".join(fixes)},
                 ]
             best = attempts[0]
             for attempt in attempts[1:]:
@@ -301,12 +319,15 @@ class Pipeline:
                     sources = expanded
                 if needs_revision(best.verification) or added:
                     base = prompts.build_messages(deid.text, sources, on, issues, self.history)
+                    fixes = [revision(best.verification)]
+                    if best.role_issues:
+                        fixes.append(roles.correction(best.role_issues, deid.text, self.history))
                     messages = [
                         *base,
                         {"role": "assistant", "content": best.text},
-                        {"role": "user", "content": revision(best.verification)},
+                        {"role": "user", "content": "\n\n".join(fixes)},
                     ]
-                    revised = await self._answer(messages, sources, on, max_tokens)
+                    revised = await self._answer(messages, sources, on, max_tokens, deid.text)
                     revised.verification = await self._verify(deid.text, sources, revised.text, on)
                     attempts.append(revised)
                     best = _better(best, revised)
@@ -322,6 +343,20 @@ class Pipeline:
             for attempt in attempts[1:]:
                 best = _better(best, attempt)
 
+        if best.role_issues:
+            # роли не названы пользователем: ответ нельзя выдавать как подтверждённый
+            reason = "; ".join(roles.describe(best.role_issues))
+            issue = {
+                "claim": f"{reason}, хотя в вопросе роли не указаны",
+                "problem": "роли участников не подтверждены вопросом",
+                "severity": "error",
+            }
+            if best.verification is None:
+                best.verification = Verification(UNSUPPORTED, [issue], provider="roles")
+            else:
+                best.verification.verdict = UNSUPPORTED
+                best.verification.issues.append(issue)
+
         trace["answer"] = {
             "attempts": [
                 {
@@ -332,6 +367,7 @@ class Pipeline:
                     "completion_tokens": a.result.usage.completion_tokens,
                     "verdict": a.report.verdict,
                     "verification": _verification_brief(a.verification),
+                    "role_issues": roles.describe(a.role_issues),
                 }
                 for a in attempts
             ]
@@ -340,11 +376,19 @@ class Pipeline:
             Answer(
                 attempt=i,
                 is_final=a is best,
-                text=a.text,
+                text=f"{roles.warning(a.role_issues)}\n\n{a.text}"
+                if a is best and a.role_issues
+                else a.text,
                 verdict=a.report.verdict,
                 report={
                     **_report_dump(a.report),
                     "verification": asdict(a.verification) if a.verification else None,
+                    # исходный ответ модели (только метки) — для аудита
+                    **(
+                        {"roles": {"issues": roles.describe(a.role_issues), "original": a.text}}
+                        if a.role_issues
+                        else {}
+                    ),
                 },
                 sources=[_source_dump(h, n) for n, h in enumerate(a.sources, 1)],
                 provider=a.result.provider,
@@ -384,11 +428,16 @@ class Pipeline:
         sources: list[Hit],
         on: date,
         max_tokens: int = MAX_TOKENS,
+        question: str = "",
     ) -> Attempt:
         result = await self.ai.chat(Task.ANSWER, messages, temperature=0.1, max_tokens=max_tokens)
         text = _THINK.sub("", result.text).strip()
         return Attempt(
-            result, text, await check(self.session, text, sources, on), sources=list(sources)
+            result,
+            text,
+            await check(self.session, text, sources, on),
+            sources=list(sources),
+            role_issues=roles.unconfirmed(text, question, self.history),
         )
 
     async def _verify(
