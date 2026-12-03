@@ -8,7 +8,7 @@ export function classify(error) {
   const code = error.detail?.code;
   if (error.status === 409 && code === 'person_identity_required') return 'identity';
   if (error.status === 422 && code === 'invalid_person_resolution') return 'stale';
-  if (error.status === 401) return 'auth';
+  if (error.status === 401) return error.refreshed ? 'renewed' : 'auth';
   if (error.status === 409 && (code === 'session_expired' ||
       /сеанс.*завершён|сеанс.*ист[её]к|начните новый диалог/i.test(error.message))) return 'expired';
   if (error.status === 409 && (code === 'session_busy' || /ещё обрабатывается/i.test(error.message))) return 'busy';
@@ -103,7 +103,7 @@ export class QuestionFlow {
   }
 
   refresh() {
-    if (this.state !== 'stale' && this.state !== 'busy') return;
+    if (!['stale', 'busy', 'renewed'].includes(this.state)) return;
     return this.send();
   }
 
@@ -164,6 +164,9 @@ export class QuestionFlow {
         this.dialog = null;
         this.api.tokens = null;
         this.message = 'Вход истёк. Войдите снова; затем создайте диалог.';
+      } else if (this.state === 'renewed') {
+        this.retained = [];
+        this.message = 'Вход обновлён, но вопрос автоматически не повторялся: сервер мог его уже принять. Проверьте историю или повторите вручную.';
       } else if (this.state === 'busy') {
         this.retained = [];
         this.message = 'Предыдущее сообщение ещё обрабатывается. Повторите позже.';

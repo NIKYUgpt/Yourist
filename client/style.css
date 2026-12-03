@@ -22,5 +22,13 @@ li, #dialog-info { overflow-wrap: anywhere; }
 #status { font-weight: 600; padding: 8px 0; }
 .mention { border-top: 1px solid #d5e1de; padding-top: 16px; }
 .mention p { margin: 0 0 8px; overflow-wrap: anywhere; }
+label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; }
+label.check input { width: auto; margin: 4px 0 0; flex: none; }
+ul.plain { list-style: none; padding: 0; margin: 12px 0; }
+ul.plain li { border-top: 1px solid #d5e1de; padding: 12px 0; }
+#message-list li { margin-bottom: 14px; }
+#message-list pre { margin: 6px 0; }
+audio { display: block; width: 100%; margin: 8px 0; }
+h3 { font-size: 1.1rem; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { main { padding: 20px 12px 32px; } section { padding: 18px 14px; } button { width: 100%; margin-right: 0; } }

@@ -21,6 +21,23 @@
     </form>
     <p>Используйте существующую подтверждённую учётную запись.</p>
   </section>
+  <section aria-labelledby="register-title" id="register-section">
+    <h2 id="register-title">Регистрация</h2>
+    <form id="register-form" novalidate>
+      <label>Email<input id="reg-email" type="email" autocomplete="email" required></label>
+      <label>Пароль (8–128 символов)<input id="reg-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+      <label>Повторите пароль<input id="reg-password2" type="password" autocomplete="new-password" maxlength="128" required></label>
+      <label class="check"><input id="reg-consent" type="checkbox" required> Даю согласие на обработку персональных данных</label>
+      <button>Зарегистрироваться</button>
+    </form>
+    <h3>Подтверждение email</h3>
+    <form id="verify-form" novalidate>
+      <label>Ссылка или код из письма<input id="verify-token" type="text" autocomplete="off" spellcheck="false"></label>
+      <button>Подтвердить email</button>
+      <button type="button" id="resend" class="secondary">Отправить письмо ещё раз</button>
+    </form>
+    <p id="register-status" role="status" aria-live="polite"></p>
+  </section>
   <div id="workspace" hidden>
     <section aria-labelledby="dialog-title">
       <h1 id="dialog-title">Диалог</h1>
@@ -39,6 +56,14 @@
           <label id="text-label">Текст вопроса<textarea id="question" rows="6" maxlength="4000" required minlength="3"></textarea></label>
           <label id="file-label" hidden>Файл<input id="file" type="file"></label>
           <p id="file-help" hidden></p>
+          <div id="record-box" hidden>
+            <p><strong>Или запишите голос с микрофона</strong></p>
+            <button type="button" id="rec-start" class="secondary">Начать запись</button>
+            <button type="button" id="rec-stop" class="secondary" hidden>Остановить</button>
+            <button type="button" id="rec-delete" class="secondary" hidden>Удалить запись</button>
+            <audio id="rec-audio" controls hidden></audio>
+            <p id="rec-status" role="status" aria-live="polite"></p>
+          </div>
           <button>Отправить вопрос</button>
           <button type="button" id="manual-start" class="secondary">Указать участников вручную</button>
         </fieldset>
@@ -61,6 +86,19 @@
       </form>
     </section>
     <div class="actions"><button id="refresh" hidden>Получить новое уточнение</button><button id="cancel" class="secondary" hidden>Отменить ожидание и изменить вопрос</button></div>
+    <section id="history-section" aria-labelledby="history-title">
+      <h2 id="history-title">Прошлые диалоги</h2>
+      <p class="notice" id="history-note"></p>
+      <button type="button" id="history-load" class="secondary">Показать прошлые диалоги</button>
+      <ul id="dialog-list" class="plain"></ul>
+      <button type="button" id="history-more" class="secondary" hidden>Показать ещё диалоги</button>
+      <div id="history-view" hidden aria-labelledby="history-view-title">
+        <h3 id="history-view-title" tabindex="-1">Сообщения диалога</h3>
+        <ol id="message-list"></ol>
+        <button type="button" id="messages-more" class="secondary" hidden>Показать ещё сообщения</button>
+      </div>
+      <p id="history-status" role="status" aria-live="polite"></p>
+    </section>
     <section id="answer-section" hidden aria-labelledby="answer-title"><h2 id="answer-title" tabindex="-1">Ответ</h2><p id="answer-verdict"></p><pre id="answer-text"></pre><h3>Источники</h3><ol id="sources"></ol></section>
   </div>
   <p id="status" role="status" aria-live="polite"></p>

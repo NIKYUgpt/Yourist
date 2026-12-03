@@ -1,9 +1,11 @@
 import { Api } from './api.mjs';
 import { QuestionFlow, codePointSlice } from './identity.mjs';
+import { initPanels } from './panels.mjs';
 
 const $ = id => document.getElementById(id);
 const api = new Api();
 const flow = new QuestionFlow(api, render);
+const panels = initPanels({ $, api, flow });
 let accountBusy = false;
 let shownDetail = null;
 let shownResult = null;
@@ -21,14 +23,16 @@ function clearSensitive() {
   $('email').value = '';
   $('answer-text').textContent = '';
   $('sources').replaceChildren();
+  panels.clearAll();
 }
 
 function render() {
   const loggedIn = !!api.tokens;
   $('login-section').hidden = loggedIn;
+  $('register-section').hidden = loggedIn;
   $('workspace').hidden = !loggedIn;
   const sending = flow.state === 'sending';
-  const waiting = ['identity', 'stale', 'busy'].includes(flow.state);
+  const waiting = ['identity', 'stale', 'busy', 'renewed'].includes(flow.state);
   $('question-fields').disabled = !flow.dialog || sending || waiting || accountBusy;
   $('date').disabled = sending || accountBusy;
   $('dialog-form').querySelectorAll('button').forEach(button => { button.disabled = sending || accountBusy; });
@@ -36,8 +40,8 @@ function render() {
     ? `Дата норм: ${flow.dialog.on_date}. Сеанс до ${new Date(flow.dialog.expires_at).toLocaleString('ru-RU')}.`
     : 'Создайте новый диалог.';
   $('identity-section').hidden = flow.state !== 'identity';
-  $('refresh').hidden = !['stale', 'busy'].includes(flow.state);
-  $('refresh').textContent = flow.state === 'busy' ? 'Повторить исходный вопрос' : 'Получить новое уточнение';
+  $('refresh').hidden = !['stale', 'busy', 'renewed'].includes(flow.state);
+  $('refresh').textContent = ['busy', 'renewed'].includes(flow.state) ? 'Повторить исходный вопрос' : 'Получить новое уточнение';
   $('cancel').hidden = !waiting;
   if (flow.state === 'identity' && flow.detail !== shownDetail) {
     shownDetail = flow.detail;
@@ -136,13 +140,14 @@ function changeKind() {
   $('question').required = kind === 'text';
   $('file-label').hidden = kind === 'text';
   $('file-help').hidden = kind === 'text';
-  $('file').required = kind !== 'text';
+  $('file').required = kind !== 'text' && !panels.hasVoice();
   $('file').accept = kind === 'photo' ? 'image/jpeg,image/png' : 'audio/*,.ogg,.m4a,.mp3,.wav,.webm';
   $('file-help').textContent = kind === 'photo'
     ? 'JPEG или PNG, до 15 МБ. Можно добавить вопрос к документу.'
     : 'Голосовой файл до 20 МБ. Распознавание повторяется при подтверждении участников.';
   $('question').minLength = kind === 'text' ? 3 : 0;
   $('file').value = '';
+  panels.setKind(kind);
 }
 
 $('kind').addEventListener('change', changeKind);
@@ -189,6 +194,7 @@ $('dialog-form').addEventListener('submit', async event => {
   if (accountBusy || flow.state === 'sending') return;
   accountBusy = true;
   render();
+  panels.clearVoice();
   setStatus('Создаём диалог…');
   try {
     flow.setDialog(await api.createDialog($('date').value));
@@ -198,7 +204,7 @@ $('dialog-form').addEventListener('submit', async event => {
     setStatus('Не удалось создать диалог. Проверьте вход и доступность сервиса.');
   } finally {
     accountBusy = false;
-    $('question-fields').disabled = !flow.dialog || flow.state === 'sending' || ['identity', 'stale', 'busy'].includes(flow.state);
+    $('question-fields').disabled = !flow.dialog || flow.state === 'sending' || ['identity', 'stale', 'busy', 'renewed'].includes(flow.state);
     renderWorkspaceControls();
   }
 });
@@ -206,11 +212,13 @@ $('dialog-form').addEventListener('submit', async event => {
 $('question-form').addEventListener('submit', async event => {
   event.preventDefault();
   const kind = $('kind').value;
-  const file = $('file').files[0];
+  const recorded = kind === 'voice' && panels.hasVoice();
+  const file = recorded ? panels.recorder.file : $('file').files[0];
   if (kind !== 'text' && (!file || !file.size || file.size > (kind === 'photo' ? 15 : 20) * 1024 * 1024)) {
     setStatus('Выберите непустой файл допустимого размера.');
     return;
   }
+  if (recorded) panels.takeVoice(); // запись очищается при отправке; файл остаётся только у запроса
   try { await flow.submit({ kind, text: $('question').value, file }); }
   catch (error) { setStatus(error.message); }
 });
