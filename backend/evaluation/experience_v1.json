@@ -1,0 +1,757 @@
+{
+ "description": "Синтетические пары запись -> новый вопрос. Ожидания заданы заранее.",
+ "pairs": [
+  {
+   "id": "p01",
+   "note": "перефразировка, те же факты",
+   "record": {
+    "question": "Работодатель не выдал трудовую книжку в день увольнения. Что делать работнику?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Работник вправе потребовать выдачи документов; работодатель обязан их выдать.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "84.1",
+      "redaction": "471270",
+      "content_sha256": "02e6eb6530c1d2d73d6aa36e55b329b3cb2713a65403ace2987d0e690f05aaa1"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Что делать работнику, если в день увольнения ему не выдали трудовую книжку?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": true,
+    "reason": "similar_same_facts"
+   }
+  },
+  {
+   "id": "p02",
+   "note": "тот же вопрос с другой пунктуацией и регистром",
+   "record": {
+    "question": "Работодатель не выдал трудовую книжку в день увольнения. Что делать работнику?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Работник вправе потребовать выдачи документов; работодатель обязан их выдать.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "84.1",
+      "redaction": "471270",
+      "content_sha256": "02e6eb6530c1d2d73d6aa36e55b329b3cb2713a65403ace2987d0e690f05aaa1"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "работодатель не выдал трудовую книжку в день увольнения - что делать работнику",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": true,
+    "reason": "exact_hit"
+   }
+  },
+  {
+   "id": "p03",
+   "note": "похожий вопрос, другой ключевой факт (основание)",
+   "record": {
+    "question": "Работодатель не выдал трудовую книжку в день увольнения. Что делать работнику?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Работник вправе потребовать выдачи документов; работодатель обязан их выдать.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "84.1",
+      "redaction": "471270",
+      "content_sha256": "02e6eb6530c1d2d73d6aa36e55b329b3cb2713a65403ace2987d0e690f05aaa1"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Работодатель не выдал трудовую книжку в день увольнения. Что делать работнику?",
+    "facts": {
+     "основание увольнения": "по соглашению сторон",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "facts_differ"
+   }
+  },
+  {
+   "id": "p04",
+   "note": "те же факты, но вопрос о другом",
+   "record": {
+    "question": "Работодатель не выдал трудовую книжку в день увольнения. Что делать работнику?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Работник вправе потребовать выдачи документов; работодатель обязан их выдать.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "84.1",
+      "redaction": "471270",
+      "content_sha256": "02e6eb6530c1d2d73d6aa36e55b329b3cb2713a65403ace2987d0e690f05aaa1"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Сколько дней отпуска положено при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "question_not_similar"
+   }
+  },
+  {
+   "id": "p05",
+   "note": "смена даты, норма не менялась",
+   "record": {
+    "question": "Работодатель не выдал трудовую книжку в день увольнения. Что делать работнику?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Работник вправе потребовать выдачи документов; работодатель обязан их выдать.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "84.1",
+      "redaction": "471270",
+      "content_sha256": "02e6eb6530c1d2d73d6aa36e55b329b3cb2713a65403ace2987d0e690f05aaa1"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Что делать работнику, если в день увольнения ему не выдали трудовую книжку?",
+    "facts": {
+     "основание увольнения": "по собственному желанию",
+     "выдача документов": "в последний день не произведена"
+    },
+    "legal_as_of": "2026-09-01",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": true,
+    "reason": "similar_same_facts"
+   }
+  },
+  {
+   "id": "p06",
+   "note": "та же дата, перефразировка",
+   "record": {
+    "question": "Можно ли уволить работника по сокращению штата, пока он в отпуске?",
+    "facts": {
+     "основание": "сокращение штата",
+     "состояние работника": "находится в отпуске"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расторжение по инициативе работодателя в период отпуска не допускается.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "81",
+      "redaction": "471270",
+      "content_sha256": "cd9a8e36091c2ee9bb50fc8b0ec0e5e7321e29c61754da1e5d8ddc31c63b508e"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Может ли работодатель уволить сотрудника при сокращении штата, если тот находится в отпуске?",
+    "facts": {
+     "основание": "сокращение штата",
+     "состояние работника": "находится в отпуске"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": true,
+    "reason": "similar_same_facts"
+   }
+  },
+  {
+   "id": "p07",
+   "note": "дата позже, норма изменилась",
+   "record": {
+    "question": "Можно ли уволить работника по сокращению штата, пока он в отпуске?",
+    "facts": {
+     "основание": "сокращение штата",
+     "состояние работника": "находится в отпуске"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расторжение по инициативе работодателя в период отпуска не допускается.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "81",
+      "redaction": "471270",
+      "content_sha256": "cd9a8e36091c2ee9bb50fc8b0ec0e5e7321e29c61754da1e5d8ddc31c63b508e"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Можно ли уволить работника по сокращению штата, пока он в отпуске?",
+    "facts": {
+     "основание": "сокращение штата",
+     "состояние работника": "находится в отпуске"
+    },
+    "legal_as_of": "2026-09-01",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "norm_changed"
+   }
+  },
+  {
+   "id": "p08",
+   "note": "дата раньше, редакция нормы другая",
+   "record": {
+    "question": "Можно ли уволить работника по сокращению штата, пока он в отпуске?",
+    "facts": {
+     "основание": "сокращение штата",
+     "состояние работника": "находится в отпуске"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расторжение по инициативе работодателя в период отпуска не допускается.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "81",
+      "redaction": "471270",
+      "content_sha256": "cd9a8e36091c2ee9bb50fc8b0ec0e5e7321e29c61754da1e5d8ddc31c63b508e"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Можно ли уволить работника по сокращению штата, пока он в отпуске?",
+    "facts": {
+     "основание": "сокращение штата",
+     "состояние работника": "находится в отпуске"
+    },
+    "legal_as_of": "2024-10-30",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "norm_changed"
+   }
+  },
+  {
+   "id": "p09",
+   "note": "дата позже, но норма ещё не менялась",
+   "record": {
+    "question": "Вправе ли работодатель снизить оклад без уведомления работника?",
+    "facts": {
+     "вид выплаты": "оклад",
+     "изменение условий": "работодатель снизил оклад без уведомления"
+    },
+    "legal_as_of": "2024-10-30",
+    "conclusion": "Условия оплаты труда меняются в установленном порядке.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "135",
+      "redaction": "457665",
+      "content_sha256": "5f21f2808d9aec262210073566e6de9df9cd3f3f2b52c67f5c643f5c54c3029c"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Вправе ли работодатель без уведомления работника снизить оклад?",
+    "facts": {
+     "вид выплаты": "оклад",
+     "изменение условий": "работодатель снизил оклад без уведомления"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": true,
+    "reason": "similar_same_facts"
+   }
+  },
+  {
+   "id": "p10",
+   "note": "дата после изменения нормы",
+   "record": {
+    "question": "Вправе ли работодатель снизить оклад без уведомления работника?",
+    "facts": {
+     "вид выплаты": "оклад",
+     "изменение условий": "работодатель снизил оклад без уведомления"
+    },
+    "legal_as_of": "2024-10-30",
+    "conclusion": "Условия оплаты труда меняются в установленном порядке.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "135",
+      "redaction": "457665",
+      "content_sha256": "5f21f2808d9aec262210073566e6de9df9cd3f3f2b52c67f5c643f5c54c3029c"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Вправе ли работодатель снизить оклад без уведомления работника?",
+    "facts": {
+     "вид выплаты": "оклад",
+     "изменение условий": "работодатель снизил оклад без уведомления"
+    },
+    "legal_as_of": "2026-04-15",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "norm_changed"
+   }
+  },
+  {
+   "id": "p11",
+   "note": "на дату запроса нормы в снимке нет",
+   "record": {
+    "question": "Положены ли работнику гарантии и компенсации при чрезвычайных обстоятельствах?",
+    "facts": {
+     "обстоятельство": "чрезвычайная ситуация",
+     "вид гарантии": "компенсация работнику"
+    },
+    "legal_as_of": "2026-09-01",
+    "conclusion": "Гарантии предоставляются в порядке, установленном нормой.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "186.1",
+      "redaction": "492286",
+      "content_sha256": "36d05d8886e1fa0aa840abde9e0bbc86cb0e6dbe0712b1899287cb80cd853e89"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Положены ли работнику гарантии и компенсации при чрезвычайных обстоятельствах?",
+    "facts": {
+     "обстоятельство": "чрезвычайная ситуация",
+     "вид гарантии": "компенсация работнику"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "norm_missing"
+   }
+  },
+  {
+   "id": "p12",
+   "note": "другая версия модели",
+   "record": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расчёт производится в последний день работы.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "140",
+      "redaction": "471270",
+      "content_sha256": "f36713312f50e5ef16571d776b88736b809e293dc90a1de0978c1607efc242aa"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-b",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "model_version_changed"
+   }
+  },
+  {
+   "id": "p13",
+   "note": "другая версия промпта",
+   "record": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расчёт производится в последний день работы.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "140",
+      "redaction": "471270",
+      "content_sha256": "f36713312f50e5ef16571d776b88736b809e293dc90a1de0978c1607efc242aa"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v2",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "prompt_version_changed"
+   }
+  },
+  {
+   "id": "p14",
+   "note": "другая версия корпуса",
+   "record": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расчёт производится в последний день работы.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "140",
+      "redaction": "471270",
+      "content_sha256": "f36713312f50e5ef16571d776b88736b809e293dc90a1de0978c1607efc242aa"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v2"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "corpus_version_changed"
+   }
+  },
+  {
+   "id": "p15",
+   "note": "запись из test-выборки",
+   "record": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расчёт в последний день.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "140",
+      "redaction": "471270",
+      "content_sha256": "f36713312f50e5ef16571d776b88736b809e293dc90a1de0978c1607efc242aa"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "test"
+   },
+   "query": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "split_test"
+   }
+  },
+  {
+   "id": "p16",
+   "note": "нет происхождения проверки",
+   "record": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расчёт в последний день.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "140",
+      "redaction": "471270",
+      "content_sha256": "f36713312f50e5ef16571d776b88736b809e293dc90a1de0978c1607efc242aa"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "split": "dev"
+   },
+   "query": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "основание увольнения": "по собственному желанию"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "no_check_provenance"
+   }
+  },
+  {
+   "id": "p17",
+   "note": "в записи похожий на персональные данные текст",
+   "record": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "контакт": "почта ivan@example.com"
+    },
+    "legal_as_of": "2025-08-08",
+    "conclusion": "Расчёт в последний день.",
+    "norms": [
+     {
+      "act": "pravo_actual:64284",
+      "article": "140",
+      "redaction": "471270",
+      "content_sha256": "f36713312f50e5ef16571d776b88736b809e293dc90a1de0978c1607efc242aa"
+     }
+    ],
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    },
+    "check_kind": "human_expert",
+    "split": "dev"
+   },
+   "query": {
+    "question": "Какой срок выплаты окончательного расчёта при увольнении?",
+    "facts": {
+     "контакт": "почта ivan@example.com"
+    },
+    "legal_as_of": "2025-08-08",
+    "versions": {
+     "model": "model-a",
+     "prompt": "prompt-v1",
+     "corpus": "corpus-v1"
+    }
+   },
+   "expected": {
+    "reuse": false,
+    "reason": "personal_data_like"
+   }
+  }
+ ]
+}
