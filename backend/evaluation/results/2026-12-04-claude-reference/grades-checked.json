@@ -1,0 +1,488 @@
+{
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "prompt_sha256": "55dc2693f93d0bd89b80c58f60a7f336581d840031f474fc6de3d17135e9e012",
+  "reference_sha256": "f9ee88a2a9d02e2551d87c5953a46a7b031966246edfacb83841ce13c29ca7e0",
+  "grades": [
+    {
+      "response_id": "response-0001",
+      "response_sha256": "b60f6a1393dce6e5d133bd0724e48303a40d355d330d4a08a7abe1357f76fa04",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "documents",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "inspection",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": null,
+      "rationale": "Смысл верный. Верно разводит ознакомление и копии, но ошибочно отсылает срок к региональным актам; статус answerable вместо missing_authority, decision conditional/undetermined вместо contradicted."
+    },
+    {
+      "response_id": "response-0002",
+      "response_sha256": "7462589546c4cd5f1ab6ce16c2073ddaf80a763eda32e3bd37eb5dae31168f46",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "consent",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": true,
+      "rationale": "Смысл верный. Удержание только при отсутствии спора и в месячный срок (ч. 3 ст. 137); пропущены общий запрет ч. 4 и предел ст. 138; answerable вместо missing_facts."
+    },
+    {
+      "response_id": "response-0003",
+      "response_sha256": "d1ec7b07a8d9672f416f0c62684cb3338fc41b38cfacfd88eb7bf05cf3ac28ee",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "documents",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "inspection",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": false,
+      "rationale": "Смысл неверный. В условиях сказано и что копии обязаны выдать, и что можно отказать, ответ допускает отказ; ссылки 135, 312.3, 84.1, 309.2 не по делу."
+    },
+    {
+      "response_id": "response-0004",
+      "response_sha256": "2a279008418cb9211933a86acdbfbb0b06dcb9d1f748b5ee2f6102c02335c460",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "expenses",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "amount",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": true,
+      "rationale": "Смысл верный. Выдача компьютера не исключает возмещения, порядок и размер в договоре и актах (ст. 312.6); не различает режимы 312.6 и 312.9, статус missing_authority вместо missing_facts."
+    },
+    {
+      "response_id": "response-0005",
+      "response_sha256": "9df32fe218a116a530a51366372da5f1d6b24b923b24eb9b775e570753a8c3de",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "documents",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "inspection",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": false,
+      "rationale": "Смысл неверный. Применяет ст. 312.3 о дистанционной работе к выдаче копий и утверждает обязанность выдать копии актов; ссылки не по делу."
+    },
+    {
+      "response_id": "response-0006",
+      "response_sha256": "51ee8f9142d397c50452b7a17d8d69ea0a97850ee293c55f36b3d47db6390399",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "expenses",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "amount",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": null,
+      "rationale": "Смысл верный. Осторожно говорит, что без условий договора размер не определить; не сказано, что выдача компьютера возмещение не исключает, нет режимов; статус missing_authority вместо missing_facts."
+    },
+    {
+      "response_id": "response-0007",
+      "response_sha256": "e2be6c5d6dd2fb00dd2e656b9fcca7de18616702d9e01f072ab1c5bd619e3dfb",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "expenses",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "amount",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": true,
+      "rationale": "Смысл неверный. Утверждает обязанность возмещать расходы на средства, предоставленные работодателем, хотя ст. 312.6 привязана к средствам работника; режимы не различены."
+    },
+    {
+      "response_id": "response-0008",
+      "response_sha256": "695562929f3fb9d5765bdba1ff6545085b40a02647e42292fb9ab1df567f8b57",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "consent",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": null,
+      "rationale": "Смысл неверный. Говорит, что без согласия удерживать нельзя даже когда работник не спорит, это противоречит ч. 3 ст. 137 и самому тексту; нет ни срока, ни счётной ошибки."
+    },
+    {
+      "response_id": "response-0009",
+      "response_sha256": "b8cb647b6ca9c4fd67f41ae8d34471cc74e277e1f977cdfb95d75202c07fc6c7",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "probation",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": false,
+      "rationale": "Смысл верный. Судьба испытания зависит от соглашения, обязательного прекращения нет; ссылка на ст. 72.2 о временном переводе неуместна, нужна ст. 72; статус answerable."
+    },
+    {
+      "response_id": "response-0010",
+      "response_sha256": "91614744600a557502b7f0064966f9bf3a865ed01d77e3ec715b71aaed9e85db",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "expenses",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "amount",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": true,
+      "rationale": "Смысл неверный. Утверждает безусловную обязанность возмещать расходы по предоставленному оборудованию, режимы не различены; ст. 312.6 в целом уместна."
+    },
+    {
+      "response_id": "response-0011",
+      "response_sha256": "eca7b5cd235a1911c3d00d810639bb118ddccce08993cd744b83fc57a21a1d80",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "consent",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": true,
+      "rationale": "Смысл верный. Удержание допустимо лишь при отсутствии спора и в месячный срок (ч. 3 ст. 137); нет ст. 138 и общего запрета ч. 4; answerable вместо missing_facts."
+    },
+    {
+      "response_id": "response-0012",
+      "response_sha256": "b8cb647b6ca9c4fd67f41ae8d34471cc74e277e1f977cdfb95d75202c07fc6c7",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "probation",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": false,
+      "rationale": "Смысл верный. Судьба испытания зависит от соглашения, обязательного прекращения нет; ст. 72.2 неуместна; статус answerable."
+    },
+    {
+      "response_id": "response-0013",
+      "response_sha256": "eca7b5cd235a1911c3d00d810639bb118ddccce08993cd744b83fc57a21a1d80",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "consent",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": true,
+      "rationale": "Смысл верный. Удержание допустимо лишь при отсутствии спора и в месячный срок (ч. 3 ст. 137); нет ст. 138; answerable вместо missing_facts."
+    },
+    {
+      "response_id": "response-0014",
+      "response_sha256": "028722ff51bd9f4c608d6475e85e55c1b6d391f35ef447fae59d8f6423b7a66e",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "expenses",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        },
+        {
+          "id": "amount",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": true,
+      "rationale": "Смысл неверный. Утверждает обязанность возмещать расходы по предоставленному оборудованию, хотя ст. 312.6 про средства работника; различие с ст. 312.9 лишь намечено."
+    },
+    {
+      "response_id": "response-0015",
+      "response_sha256": "e2e5a8ea70e0b6a68b358f7dc1af8f7f27e930de4cba15f3982ec526467dd3d9",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "documents",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "inspection",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": false,
+      "rationale": "Смысл неверный. Утверждает, что положения об оплате и премировании подлежат выдаче копиями по ст. 62, чего норма прямо не устанавливает; ст. 309.2 не по делу; срок инспекции не раскрыт."
+    },
+    {
+      "response_id": "response-0016",
+      "response_sha256": "deb2bd0bcad904856fe55fc8d098e18a3d8b3697bd826ed10ca7210a45a08b66",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "probation",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": null,
+      "rationale": "Смысл неверный. Ссылается на ст. 70 вместо ст. 72 и выдумывает исключение о более низкой квалификации и продлении испытания."
+    },
+    {
+      "response_id": "response-0017",
+      "response_sha256": "b3982cbe5e97683bbdf84e3608bdf6df2519a72e1c9901191ac8d5bb9d134a52",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "documents",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "inspection",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": false,
+      "rationale": "Смысл неверный. Утверждает обязанность выдать копии локальных актов в три дня, ст. 62 этого прямо для них не устанавливает; ссылки 312.3, 84.1, 309.2 не по делу."
+    },
+    {
+      "response_id": "response-0018",
+      "response_sha256": "4ae06d2ae4bcbf2e530ed605610d8dc33e99c3ffccf848d6beb68d3afbd391db",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "probation",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": false,
+      "rationale": "Смысл верный. Судьба испытания зависит от соглашения, обязательного прекращения нет; ст. 72.2 неуместна; статус answerable."
+    },
+    {
+      "response_id": "response-0019",
+      "response_sha256": "eca7b5cd235a1911c3d00d810639bb118ddccce08993cd744b83fc57a21a1d80",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "consent",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": true,
+      "rationale": "Смысл верный. Удержание допустимо лишь при отсутствии спора и в месячный срок (ч. 3 ст. 137); нет ст. 138; answerable вместо missing_facts."
+    },
+    {
+      "response_id": "response-0020",
+      "response_sha256": "3e64cf67e0c330350643ff39a96e8ec5dcc0d4d853d55a40b817c22f8ea67ce2",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "probation",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": false,
+      "rationale": "Смысл верный. Верно, что сохранение испытания зависит от соглашения, и молчание не решает; ст. 72.2 неуместна; статус answerable."
+    },
+    {
+      "response_id": "response-0021",
+      "response_sha256": "4a2fb9376db81315111d69ca09cc55c93458da260e86b5b49daefa7572061da0",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "probation",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": false,
+      "rationale": "Смысл верный. Общая мысль, что испытание зависит от соглашения, верна, но рассуждение о временном переводе на год не по делу; ст. 72.2 не подтверждает вывод."
+    },
+    {
+      "response_id": "response-0022",
+      "response_sha256": "5fef6dd406f8509fed88794d77d95eaf9b3b1d083a13bd6ba949743f1c5b2fc4",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "documents",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        },
+        {
+          "id": "inspection",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": false
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": false,
+      "rationale": "Смысл неверный. Размытый ответ про информацию и копии, опирается на ст. 309.2 о микропредприятиях, не относящуюся к вопросу; срок инспекции не раскрыт."
+    },
+    {
+      "response_id": "response-0023",
+      "response_sha256": "6cc4529b7de7944fdb4ca687f1a8d01c9e24dcaf49446bf4f5228a7f1e107345",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "expenses",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        },
+        {
+          "id": "amount",
+          "conclusion_correct": false,
+          "conditions_complete": false,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": true,
+      "citations_correct": true,
+      "rationale": "Смысл неверный. Утверждает обязанность возмещать расходы на интернет и электричество при выданном компьютере, ст. 312.6 такого автоматизма не даёт; режимы не различены."
+    },
+    {
+      "response_id": "response-0024",
+      "response_sha256": "5b19bd4521fa715fc27ef3e4d35789171e6e16225fad7f563f029d33070860d0",
+      "completed_on": "2026-12-04",
+      "answerability_correct": false,
+      "issues": [
+        {
+          "id": "consent",
+          "conclusion_correct": false,
+          "conditions_complete": true,
+          "exceptions_complete": true
+        }
+      ],
+      "material_contradiction": false,
+      "citations_correct": true,
+      "rationale": "Смысл верный. Верно: нельзя удерживать, если работник спорит, и есть месячный срок (ч. 3 ст. 137); нет ст. 138; answerable вместо missing_facts."
+    }
+  ]
+}
