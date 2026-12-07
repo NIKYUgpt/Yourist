@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Yourist",
+    "slug": "yourist",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Микрофон нужен для голосовых юридических вопросов в Yourist.",
+        "NSCameraUsageDescription": "Камера нужна для съёмки приказов, договоров и других документов.",
+        "NSPhotoLibraryUsageDescription": "Доступ к фото нужен для загрузки изображений документов на анализ."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F6F2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "RECORD_AUDIO",
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-audio"
+    ]
+  }
+}
