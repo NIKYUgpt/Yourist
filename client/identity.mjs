@@ -1,4 +1,4 @@
-import { ApiError } from './api.mjs';
+import { ApiError, userMessage } from './api.mjs';
 
 export function codePointSlice(text, start, end) {
   return Array.from(text).slice(start, end).join('');
@@ -171,7 +171,7 @@ export class QuestionFlow {
         this.retained = [];
         // API validation details can contain original inputs: never reflect them blindly.
         this.pending = null;
-        this.message = 'Не удалось получить ответ. Проверьте соединение и настройки сервиса. Перед повтором проверьте историю диалога: сервер мог принять вопрос.';
+        this.message = [403, 409, 429, 503].includes(error.status) ? userMessage(error) : 'Не удалось получить ответ. Проверьте соединение и настройки сервиса. Перед повтором проверьте историю диалога: сервер мог принять вопрос.';
       }
     }
     this.notify();

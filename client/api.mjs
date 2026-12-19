@@ -1,9 +1,10 @@
 // Tokens and source files stay in this page's memory. No persistent browser storage.
 export class ApiError extends Error {
-  constructor(status, detail) {
+  constructor(status, detail, retryAfter = null) {
     super(typeof detail === 'string' ? detail : detail?.message || `Ошибка API (${status})`);
     this.status = status;
     this.detail = detail;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -23,9 +24,21 @@ export class Api {
       cache: 'no-store', credentials: 'omit',
     });
     if (response.status === 204) return null;
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new ApiError(response.status, data?.detail, response.headers?.get('Retry-After'));
+    }
     const data = await response.json();
-    if (!response.ok) throw new ApiError(response.status, data.detail);
     return data;
+  }
+
+  resend(email) {
+    return this.request('/auth/resend-verification', {body: {email}, authorized: false});
+  }
+
+  async removeAccount(password) {
+    await this.request('/users/me', {method: 'DELETE', body: {password}});
+    this.tokens = null;
   }
 
   verifyEmail(token) {
@@ -64,5 +77,24 @@ export class Api {
     if (date) body.append('date', date);
     if (resolution) body.append('person_resolution', JSON.stringify(resolution));
     return this.request(`/assistant/questions/${kind}`, { body });
+  }
+}
+
+export function userMessage(error, action = '') {
+  switch (error.status) {
+    case 401: return action === 'login' ? 'Проверьте почту и пароль.' : 'Сеанс истёк. Войдите снова.';
+    case 403:
+      if (action === 'delete') return 'Неверный пароль. Аккаунт сохранён.';
+      if (action === 'login' && error.detail === 'Сначала подтвердите email')
+        return 'Подтвердите почту. Можно запросить письмо ещё раз.';
+      return 'Доступ запрещён. Обратитесь к администратору.';
+    case 409: return action === 'delete'
+      ? 'Нужен другой активный администратор. Аккаунт сохранён.'
+      : 'Операцию сейчас выполнить нельзя. Обновите данные и повторите.';
+    case 429: return Number(error.retryAfter) > 0
+      ? `Слишком много запросов. Повторите через ${error.retryAfter} с.`
+      : 'Слишком много запросов. Повторите позже.';
+    case 503: return 'Сервис временно недоступен. Повторите позже.';
+    default: return 'Не удалось завершить операцию. Проверьте соединение и введённые данные.';
   }
 }
