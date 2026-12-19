@@ -61,11 +61,30 @@ _CLAUSES = re.compile(r"[.!?;\n]+")
 _MARKUP = re.compile(r"[*_`#]+(?!\d)")
 
 
-_GIVES_AS_EMPLOYER = re.compile(
-    rf"(?P<employer>{_LABEL})\s+(?:[\w-]+\s+)*?(?:выдать|предоставить|дать)\s+"
-    rf"(?P<employee>{_LABEL})[^.!?\n]*?(?:как|в\s+качестве)\s+(?:его|её|их)\s+{_EMPLOYER}",
+# «[ФИО_1] подчинён [ФИО_2]»
+_SUBORDINATE = re.compile(
+    rf"(?P<employee>{_LABEL})\s+(?:подчин[её]н[аы]?|подчиняется)\s+(?P<employer>{_LABEL})",
     re.IGNORECASE,
 )
+# «[ФИО_2] является руководителем [ФИО_1]»: роль у первого, у второго — обратная
+_ROLE_OF = re.compile(
+    rf"(?P<label>{_LABEL})\s*(?:[—–-]|является|это|выступает|был[аи]?|будет)\s*"
+    rf"\b{_ROLE}\s+(?P<other>{_LABEL})",
+    re.IGNORECASE,
+)
+# «[ФИО_2] обязан выдать [ФИО_1] копии как его работодатель»: роль у того, кто даёт;
+# «[ФИО_1] обязан дать [ФИО_2] объяснения как его работодателю»: у того, кому дают
+_GIVES_AS = re.compile(
+    rf"(?P<giver>{_LABEL})\s+(?:[\w-]+\s+){{0,4}}?"
+    r"(?:выда(?:ть|ёт|ет|ст|л[аи]?)|да(?:ть|ёт|ет|ст|л[аи]?)|переда(?:ть|ёт|ет|ст|л[аи]?)|"
+    r"предостав(?:ить|ит|ил[аи]?|ляет)|направ(?:ить|ит|ил[аи]?|ляет)|вруч(?:ить|ит|ил[аи]?|ает))\s+"
+    rf"(?:[\w-]+\s+){{0,6}}?(?P<receiver>{_LABEL})[^\[\]]*?"
+    r"\b(?<!так\s)(?<!тогда\s)(?<!время\s)(?:как|в\s+качестве)\s+"
+    rf"(?:(?:его|её|их|сво\w+)\s+)?\b{_ROLE}\b",
+    re.IGNORECASE,
+)
+_TO_WHOM = re.compile(r"(?:ю|у|ице)$", re.IGNORECASE)
+_OTHER = {EMPLOYEE: EMPLOYER, EMPLOYER: EMPLOYEE}
 
 
 def labels(text: str) -> list[str]:
@@ -75,19 +94,32 @@ def labels(text: str) -> list[str]:
 
 def _matches(clause: str) -> list[tuple[int, str, str]]:
     found: list[tuple[int, str, str]] = []
+    # в этих фразах видно обоих участников, простые шаблоны внутри них путают стороны
+    pairs: list[tuple[int, int]] = []
+    for m in _ROLE_OF.finditer(clause):
+        role = EMPLOYEE if m["employee"] else EMPLOYER
+        found += [(m.start(), m["label"], role), (m.start(), m["other"], _OTHER[role])]
+        pairs.append(m.span())
+    for m in _GIVES_AS.finditer(clause):
+        role = EMPLOYEE if m["employee"] else EMPLOYER
+        if not _TO_WHOM.search(m["employee"] or m["employer"]):
+            holder, other = m["giver"], m["receiver"]
+        else:
+            holder, other = m["receiver"], m["giver"]
+        found += [(m.start(), holder, role), (m.start(), other, _OTHER[role])]
+        pairs.append((m.start("receiver"), m.end()))
     for pattern in (_ROLE_LABEL, _LABEL_ROLE):
         for m in pattern.finditer(clause):
-            found.append((m.start(), m["label"], EMPLOYEE if m["employee"] else EMPLOYER))
-    for m in _WORKS_FOR.finditer(clause):
-        found.append((m.start(), m["employee"], EMPLOYEE))
-        found.append((m.start(), m["employer"], EMPLOYER))
+            if not any(start <= m.start() and m.end() <= end for start, end in pairs):
+                found.append((m.start(), m["label"], EMPLOYEE if m["employee"] else EMPLOYER))
+    for pattern in (_WORKS_FOR, _SUBORDINATE):
+        for m in pattern.finditer(clause):
+            found.append((m.start(), m["employee"], EMPLOYEE))
+            found.append((m.start(), m["employer"], EMPLOYER))
     for m in _I_WORK.finditer(clause):
         found.append((m.start(), m["label"], EMPLOYEE))
         if m["employer"]:
             found.append((m.start(), m["employer"], EMPLOYER))
-    for m in _GIVES_AS_EMPLOYER.finditer(clause):
-        found.append((m.start(), m["employer"], EMPLOYER))
-        found.append((m.start(), m["employee"], EMPLOYEE))
     return sorted(found)
 
 
@@ -96,7 +128,8 @@ def _is_conditional(clause: str, at: int) -> bool:
     for m in _IF.finditer(clause):
         if m.start() > at:
             continue
-        between = clause[m.end() : at]
+        # «при условии, что …», «допустим, …»: запятая сразу после слова условие не кончает
+        between = re.sub(r"^\s*,(?:\s*что\b)?", "", clause[m.end() : at])
         # «если срок прошёл, работник [ФИО_1]…»: условие кончилось, роль уже утверждается
         if all(re.match(r"\s*(?:а|и|или)\b", part) for part in between.split(",")[1:]):
             return True
@@ -114,8 +147,11 @@ def _found(text: str) -> tuple[list[tuple[str, str]], set[tuple[str, str]]]:
         for at, label, role in _matches(clause):
             if _is_conditional(clause, at):
                 local.add((label, role))
-            # «если [ФИО_1] — работник, то работник [ФИО_1]…» остаётся предположением
-            elif (label, role) not in local:
+            # «если [ФИО_1] — работник, то работник [ФИО_1]…» остаётся предположением,
+            # как и «…, то [ФИО_2] отвечает как его работодатель»
+            elif (label, role) not in local and not any(
+                other != label and assumed_role == _OTHER[role] for other, assumed_role in local
+            ):
                 asserted.append((label, role))
         assumed |= local
     return asserted, assumed
