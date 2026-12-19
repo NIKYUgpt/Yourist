@@ -7,87 +7,67 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-
-def issue_decisions(answer: dict[str, Any]) -> dict[str, str]:
-    return {str(issue["id"]): str(issue["decision"]) for issue in answer.get("issues", [])}
+MISSING = "нет ответа"
 
 
-def decision_is_correct(row: dict[str, Any], reference_case: dict[str, Any]) -> bool:
-    model = issue_decisions(row.get("answer") or {})
-    gold = issue_decisions(reference_case.get("label") or {})
-    return model == gold
+def issue_decisions(answer: dict[str, Any] | None) -> dict[str, str]:
+    return {str(i["id"]): str(i["decision"]) for i in (answer or {}).get("issues", [])}
 
 
-def articles_are_found(row: dict[str, Any], reference_case: dict[str, Any]) -> bool | None:
-    issue_alternatives: list[list[set[str]]] = []
-    for issue in reference_case.get("label", {}).get("issues", []):
-        alternatives = issue.get("evidence_alternatives") or []
-        if alternatives:
-            issue_alternatives.append(
-                [{str(article["article"]) for article in group} for group in alternatives]
-            )
-    if not issue_alternatives:
+def articles_found(answer: dict[str, Any] | None, issue: dict[str, Any]) -> bool | None:
+    """Названы ли все статьи хотя бы одной группы эталона. None — статей в эталоне нет.
+
+    Статьи модель указывает на весь ответ, а не на отдельный вопрос.
+    """
+    groups = [{str(a["article"]) for a in g} for g in issue.get("evidence_alternatives") or [] if g]
+    if not groups:
         return None
-    named = {
-        str(citation["article"])
-        for citation in (row.get("answer") or {}).get("citations", [])
-        if citation.get("article") is not None
-    }
-    return all(
-        any(required <= named for required in alternatives) for alternatives in issue_alternatives
-    )
+    named = {str(c.get("article")) for c in (answer or {}).get("citations", [])}
+    return any(group <= named for group in groups)
 
 
 def summarize_variant(
-    rows: list[dict[str, Any]], reference_cases: dict[str, dict[str, Any]]
+    rows: list[dict[str, Any]], reference: dict[str, list[dict[str, Any]]]
 ) -> dict[str, Any]:
-    ok_rows = [row for row in rows if row.get("status") == "ok"]
-    elapsed = [
-        float(row["elapsed_ms"] / 1000) for row in ok_rows if row.get("elapsed_ms") is not None
-    ]
+    """Считает по вопросам (issue), а не по случаям: в одном случае их бывает несколько.
 
-    correct = 0
-    article_found = 0
-    article_denominator = 0
+    Вопросы из сбойных ответов остаются в знаменателе.
+    """
+    elapsed = [
+        row["elapsed_ms"] / 1000
+        for row in rows
+        if row["status"] == "ok" and row.get("elapsed_ms") is not None
+    ]
+    total = correct = article_total = article_found = 0
     failures: list[dict[str, Any]] = []
-    errors: Counter[tuple[str, str, str]] = Counter()
+    errors: Counter[tuple[str, str]] = Counter()
 
     for row in rows:
-        if row.get("status") != "ok":
-            failures.append(
-                {
-                    "case": row.get("case"),
-                    "variant": row.get("variant"),
-                    "status": row.get("status"),
-                }
-            )
-            continue
-        reference_case = reference_cases.get(str(row.get("case")))
-        if reference_case is None:
-            continue
-
-        if decision_is_correct(row, reference_case):
-            correct += 1
-
-        articles = articles_are_found(row, reference_case)
-        if articles is not None:
-            article_denominator += 1
-            if articles:
-                article_found += 1
-
-        model_issues = issue_decisions(row.get("answer") or {})
-        gold_issues = issue_decisions(reference_case.get("label") or {})
-        for issue_id in sorted(set(model_issues) | set(gold_issues)):
-            gold = gold_issues.get(issue_id)
-            model = model_issues.get(issue_id)
-            if gold != model:
-                errors[(str(gold or "нет эталона"), str(model or "нет ответа"), issue_id)] += 1
+        case_id = str(row["case"])
+        if case_id not in reference:
+            raise ValueError(f"случая {case_id} нет в эталоне")
+        ok = row["status"] == "ok"
+        answer = row.get("answer") if ok else None
+        if not ok:
+            failures.append({key: row.get(key) for key in ("case", "variant", "status")})
+        decisions = issue_decisions(answer)
+        for issue in reference[case_id]:
+            total += 1
+            gold, model = str(issue["decision"]), decisions.get(str(issue["id"]), MISSING)
+            if model == gold:
+                correct += 1
+            elif ok:
+                errors[gold, model] += 1
+            found = articles_found(answer, issue)
+            if found is not None:
+                article_total += 1
+                article_found += found
 
     return {
-        "rows": len(rows),
+        "total": total,
         "correct": correct,
         "article_found": article_found,
-        "article_denominator": article_denominator,
+        "article_total": article_total,
         "mean_seconds": statistics.mean(elapsed) if elapsed else None,
         "median_seconds": statistics.median(elapsed) if elapsed else None,
         "failures": failures,
@@ -96,37 +76,22 @@ def summarize_variant(
 
 
 def build_summary(report: dict[str, Any]) -> dict[str, Any]:
-    reference_cases = {
-        str(case["case_id"]): case
-        for case in report.get("synthetic_reference", {}).get("cases", [])
+    reference = {
+        str(case["case_id"]): case["label"]["issues"]
+        for case in report["synthetic_reference"]["cases"]
     }
-    variants = report.get("variants") or sorted(
-        {str(row["variant"]) for row in report.get("rows", [])}
-    )
-    summaries = {}
-    for variant in variants:
-        rows = [row for row in report.get("rows", []) if str(row.get("variant")) == str(variant)]
-        summaries[str(variant)] = summarize_variant(rows, reference_cases)
-
-    gold_decisions = Counter()
-    for case in reference_cases.values():
-        for issue in case.get("label", {}).get("issues", []):
-            gold_decisions[str(issue["decision"])] += 1
-
-    baseline_answer = gold_decisions.most_common(1)[0][0] if gold_decisions else None
-    baseline_correct = sum(
-        1
-        for case in reference_cases.values()
-        if case.get("label", {}).get("issues")
-        and all(str(issue["decision"]) == baseline_answer for issue in case["label"]["issues"])
-    )
-
+    rows = report["rows"]
+    variants = report.get("variants") or sorted({str(row["variant"]) for row in rows})
+    gold = Counter(str(issue["decision"]) for issues in reference.values() for issue in issues)
+    baseline_answer, baseline_correct = gold.most_common(1)[0]
     return {
-        "variants": summaries,
+        "variants": {
+            str(variant): summarize_variant([r for r in rows if r["variant"] == variant], reference)
+            for variant in variants
+        },
         "baseline_answer": baseline_answer,
         "baseline_correct": baseline_correct,
-        "baseline_total": len(reference_cases),
-        "gold_decisions": dict(gold_decisions),
+        "baseline_total": gold.total(),
     }
 
 
@@ -135,55 +100,43 @@ def format_seconds(value: float | None) -> str:
 
 
 def markdown(summary: dict[str, Any]) -> str:
+    variants = summary["variants"]
     lines = [
         "# Сводка сравнения решений",
+        "",
+        "Единица счёта — вопрос случая. Эталон синтетический, юрист его не проверял.",
         "",
         "| Вариант | Верный вид ответа | Нужные статьи | Среднее, с | Медиана, с |",
         "|---|---:|---:|---:|---:|",
     ]
-    failures: list[dict[str, Any]] = []
-    all_errors: Counter[tuple[str, str, str]] = Counter()
-    for variant, item in summary["variants"].items():
+    for variant, item in variants.items():
         lines.append(
-            f"| {variant} | {item['correct']} из {item['rows']} | "
-            f"{item['article_found']} из {item['article_denominator']} | "
+            f"| {variant} | {item['correct']} из {item['total']} | "
+            f"{item['article_found']} из {item['article_total']} | "
             f"{format_seconds(item['mean_seconds'])} | {format_seconds(item['median_seconds'])} |"
         )
-        failures.extend(item["failures"])
-        all_errors.update(item["errors"])
-
-    lines.extend(
-        [
-            "",
-            f"Простой baseline: всегда отвечать `{summary['baseline_answer']}` — "
-            f"{summary['baseline_correct']} из {summary['baseline_total']}.",
-            "",
-            "## Сбои",
-            "",
-        ]
-    )
-    if failures:
-        for failure in failures:
-            lines.append(f"- {failure['variant']} / {failure['case']}: `{failure['status']}`")
-    else:
-        lines.append("Сбоев нет.")
-
-    lines.extend(
-        [
-            "",
-            "## Ошибки по видам ответа",
-            "",
-            "| Эталон | Ответ модели | Случаев |",
-            "|---|---|---:|",
-        ]
-    )
-    if all_errors:
-        for (gold, model, _issue), count in sorted(
-            all_errors.items(), key=lambda value: (value[0][0], value[0][1], value[0][2])
-        ):
-            lines.append(f"| {gold} | {model} | {count} |")
-    else:
-        lines.append("| — | — | 0 |")
+    lines += [
+        "",
+        f"Если всегда отвечать `{summary['baseline_answer']}`: "
+        f"{summary['baseline_correct']} из {summary['baseline_total']}.",
+        "",
+        "## Сбои",
+        "",
+    ]
+    failures = [failure for item in variants.values() for failure in item["failures"]]
+    lines += [f"- {f['variant']} / {f['case']}: `{f['status']}`" for f in failures] or [
+        "Сбоев нет."
+    ]
+    lines += [
+        "",
+        "## Ошибки по видам ответа",
+        "",
+        "| Эталон | Ответ модели | " + " | ".join(variants) + " |",
+        "|---|---|" + "---:|" * len(variants),
+    ]
+    for gold, model in sorted({pair for item in variants.values() for pair in item["errors"]}):
+        counts = " | ".join(str(item["errors"][gold, model]) for item in variants.values())
+        lines.append(f"| {gold} | {model} | {counts} |")
     return "\n".join(lines) + "\n"
 
 
@@ -200,7 +153,10 @@ def main() -> None:
     if not report.get("synthetic_reference", {}).get("cases"):
         parser.error("в results.json отсутствует synthetic_reference")
 
-    text = markdown(build_summary(report))
+    try:
+        text = markdown(build_summary(report))
+    except ValueError as exc:
+        parser.error(str(exc))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text, "utf-8")
     print(text, end="")
