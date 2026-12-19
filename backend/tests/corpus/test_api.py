@@ -6,16 +6,20 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.security import ACCESS, create_token
+from app.core.time import utcnow
 from app.corpus_main import app as corpus_app
 from app.db.session import get_session
+from app.modules.auth.models import User
 from app.modules.corpus.config import TK_RF_HASH, CorpusSettings
 from app.modules.corpus.scheduler import SyncScheduler
 
 API = "/api/v1/corpus"
 
+IDS = {"user": uuid4(), "admin": uuid4()}
+
 
 def auth(role: str) -> dict[str, str]:
-    token = create_token(uuid4(), ACCESS, timedelta(minutes=5), role=role)
+    token = create_token(IDS[role], ACCESS, timedelta(minutes=5), role=role)
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -23,7 +27,18 @@ ADMIN, USER = auth("admin"), auth("user")
 
 
 @pytest.fixture
-async def api(engine, corpus, source):
+async def api(engine, corpus, source, db):
+    for role, uid in IDS.items():
+        db.add(
+            User(
+                id=uid,
+                email=f"{role}@corpus.example",
+                role=role,
+                password_hash="unused",
+                pd_consent_at=utcnow(),
+            )
+        )
+    await db.commit()
     sessions = async_sessionmaker(engine, expire_on_commit=False)
 
     async def _get_session():

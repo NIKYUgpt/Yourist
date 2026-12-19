@@ -3,9 +3,9 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select
 
-from app.core.principal import PrincipalDep, require_role
 from app.core.roles import Role
 from app.db.session import SessionDep
+from app.modules.auth.deps import CurrentUser, require_roles
 from app.modules.corpus import queries
 from app.modules.corpus.client import PravoClient, SourceError
 from app.modules.corpus.models import Act, Redaction, SyncRun
@@ -26,7 +26,7 @@ from app.modules.corpus.schemas import (
 from app.modules.corpus.sync import CorpusSync, today_msk
 
 router = APIRouter(prefix="/corpus", tags=["corpus"])
-admin_only = Depends(require_role(Role.ADMIN))
+admin_only = Depends(require_roles(Role.ADMIN))
 
 
 def get_sync(request: Request) -> CorpusSync:
@@ -55,7 +55,7 @@ def _no_redaction(on: date) -> HTTPException:
 
 
 @router.get("/acts", response_model=list[ActOut])
-async def list_acts(session: SessionDep, _: PrincipalDep):
+async def list_acts(session: SessionDep, _: CurrentUser):
     return list(await session.scalars(select(Act).order_by(Act.id)))
 
 
@@ -86,7 +86,7 @@ async def search_source(
 
 
 @router.get("/acts/{act_id}", response_model=ActOut)
-async def get_act(act_id: int, session: SessionDep, _: PrincipalDep):
+async def get_act(act_id: int, session: SessionDep, _: CurrentUser):
     return await _act(session, act_id)
 
 
@@ -100,7 +100,7 @@ async def sync_act(
 
 
 @router.get("/acts/{act_id}/redactions", response_model=list[RedactionOut])
-async def list_redactions(act_id: int, session: SessionDep, _: PrincipalDep):
+async def list_redactions(act_id: int, session: SessionDep, _: CurrentUser):
     await _act(session, act_id)
     rows = await session.scalars(
         select(Redaction).where(Redaction.act_id == act_id).order_by(Redaction.valid_from.desc())
@@ -112,7 +112,7 @@ async def list_redactions(act_id: int, session: SessionDep, _: PrincipalDep):
 async def contents(
     act_id: int,
     session: SessionDep,
-    _: PrincipalDep,
+    _: CurrentUser,
     on: date | None = Query(None, alias="date", description="По умолчанию — сегодня (МСК)"),
 ):
     await _act(session, act_id)
@@ -132,7 +132,7 @@ async def article(
     act_id: int,
     key: str,
     session: SessionDep,
-    _: PrincipalDep,
+    _: CurrentUser,
     on: date | None = Query(None, alias="date", description="По умолчанию — сегодня (МСК)"),
 ):
     await _act(session, act_id)
@@ -172,7 +172,7 @@ async def article(
 
 
 @router.get("/acts/{act_id}/articles/{key}/history", response_model=list[PeriodOut])
-async def history(act_id: int, key: str, session: SessionDep, _: PrincipalDep):
+async def history(act_id: int, key: str, session: SessionDep, _: CurrentUser):
     await _act(session, act_id)
     periods = await queries.article_history(session, act_id, key)
     if not periods:
@@ -196,7 +196,7 @@ async def history(act_id: int, key: str, session: SessionDep, _: PrincipalDep):
 async def changes(
     act_id: int,
     session: SessionDep,
-    _: PrincipalDep,
+    _: CurrentUser,
     date_from: date = Query(alias="from"),
     date_to: date | None = Query(None, alias="to", description="По умолчанию — сегодня (МСК)"),
 ):

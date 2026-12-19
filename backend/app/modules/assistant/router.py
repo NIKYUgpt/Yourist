@@ -40,7 +40,7 @@ from app.modules.assistant.schemas import (
     QuestionOut,
 )
 from app.modules.auth.deps import CurrentUser
-from app.modules.auth.models import Role
+from app.modules.auth.models import Role, User
 from app.modules.corpus.sync import today_msk
 from app.modules.deid.api import DeidClient, DeidUnavailable, MediaError, parse_person_resolution
 from app.modules.deid.service import summary
@@ -56,6 +56,11 @@ def get_deid(request: Request) -> DeidClient:
 DeidDep = Annotated[DeidClient, Depends(get_deid)]
 
 
+async def limit_question(request: Request, user: CurrentUser) -> None:
+    limiter = request.app.state.limiter
+    limiter.check((f"questions:{user.id}", limiter.settings.rate_questions_user))
+
+
 async def _pipeline(session, ai, deid, user, dialog_id, on):
     if dialog_id is None:
         return Pipeline(session, ai, deid), on or today_msk()
@@ -65,6 +70,9 @@ async def _pipeline(session, ai, deid, user, dialog_id, on):
 
 @router.post("/dialogs", response_model=DialogOut, status_code=201)
 async def create_dialog(data: DialogIn, user: CurrentUser, session: SessionDep, deid: DeidDep):
+    # Не создаём новую карту во время удаления аккаунта.
+    if await session.get(User, user.id, with_for_update={"read": True}) is None:
+        raise HTTPException(401, "Требуется авторизация")
     info = await deid.create_session(user.id)
     dialog = Dialog(
         user_id=user.id,
@@ -166,7 +174,12 @@ def _answer_out(answer: Answer, restore=lambda text: text) -> AnswerOut:
     )
 
 
-@router.post("/questions", response_model=QuestionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/questions",
+    response_model=QuestionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_question)],
+)
 async def ask(data: QuestionIn, user: CurrentUser, session: SessionDep, ai: AIDep, deid: DeidDep):
     """Задать вопрос. Ответ приходит целиком (локальная модель — до минуты)."""
     pipeline, on = await _pipeline(session, ai, deid, user, data.dialog_id, data.on)
@@ -222,7 +235,12 @@ async def _media_question(pipeline: Pipeline, user_id, recognize, source, on) ->
     return _outcome_out(outcome)
 
 
-@router.post("/questions/voice", response_model=QuestionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/questions/voice",
+    response_model=QuestionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_question)],
+)
 async def ask_voice(
     user: CurrentUser,
     session: SessionDep,
@@ -249,7 +267,12 @@ async def ask_voice(
     return await _media_question(pipeline, user.id, recognize, QuestionSource.VOICE, on)
 
 
-@router.post("/questions/photo", response_model=QuestionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/questions/photo",
+    response_model=QuestionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_question)],
+)
 async def ask_photo(
     user: CurrentUser,
     session: SessionDep,

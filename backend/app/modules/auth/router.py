@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 
 from app.core.mail import MailerDep
@@ -9,6 +9,7 @@ from app.modules.auth import service
 from app.modules.auth.deps import CurrentUser, require_roles
 from app.modules.auth.models import Role, User
 from app.modules.auth.schemas import (
+    DeleteAccountIn,
     EmailIn,
     EmailTokenIn,
     LoginIn,
@@ -26,7 +27,8 @@ users_router = APIRouter(prefix="/users", tags=["users"])
 
 
 @auth_router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(data: RegisterIn, session: SessionDep, mailer: MailerDep):
+async def register(data: RegisterIn, session: SessionDep, mailer: MailerDep, request: Request):
+    request.app.state.limiter.auth(request, data.email, register=True)
     return await service.register(session, mailer, data)
 
 
@@ -45,7 +47,8 @@ async def resend_verification(data: EmailIn, session: SessionDep, mailer: Mailer
 
 
 @auth_router.post("/login", response_model=TokenPair)
-async def login(data: LoginIn, session: SessionDep):
+async def login(data: LoginIn, session: SessionDep, request: Request):
+    request.app.state.limiter.auth(request, data.email, register=False)
     user = await service.authenticate(session, data.email, data.password)
     return await service.issue_tokens(session, user)
 
@@ -58,6 +61,16 @@ async def refresh(data: RefreshIn, session: SessionDep):
 @auth_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(data: RefreshIn, session: SessionDep) -> None:
     await service.revoke_refresh(session, data.refresh_token)
+
+
+@users_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(
+    data: DeleteAccountIn, request: Request, user: CurrentUser, session: SessionDep
+) -> None:
+    # Подтверждение пароля тоже не должно позволять неограниченный перебор.
+    limiter = request.app.state.limiter
+    limiter.check((f"delete:{user.id}", limiter.settings.rate_login_email))
+    await service.delete_account(session, user, data.password, request.app.state.deid_client)
 
 
 @users_router.get("/me", response_model=UserOut)
