@@ -122,9 +122,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           try {
             const me = await clientRef.current.me();
             if (active) setUser(me);
-          } catch {
-            clientRef.current.setTokens(null);
-            await saveTokens(null);
+          } catch (error) {
+            // Отказ refresh уже вызывает onTokensChanged(null). Сеть и 5xx
+            // оставляют пару для повторной проверки при следующем запуске.
+            if (error instanceof ApiError && error.status === 403) {
+              clientRef.current.setTokens(null);
+              await saveTokens(null);
+            }
           }
         }
       }

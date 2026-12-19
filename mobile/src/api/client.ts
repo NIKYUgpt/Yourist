@@ -90,7 +90,8 @@ export class YouristApiClient {
     const api = this.origin(apiBaseUrl);
     const corpus = this.origin(corpusBaseUrl || apiBaseUrl);
     if (api !== this.apiBaseUrl || corpus !== this.corpusBaseUrl) {
-      this.updateTokens(null);
+      if (this.tokens) this.updateTokens(null);
+      else this.setTokens(null);
       this.apiBaseUrl = api;
       this.corpusBaseUrl = corpus;
     }

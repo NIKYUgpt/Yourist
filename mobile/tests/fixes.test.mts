@@ -129,3 +129,12 @@ test('DELETE after refresh reports manual retry and protects against duplicate s
   assert.equal(count,1);
   assert.match(results[0].reason.message,/повторите/i);
 });
+test('offline boot preserves credentials until authoritative rejection',async()=>{
+  const saved=[];
+  const p=provider({setBaseUrls(){},setTokens(){},me:async()=>{throw new ApiError(0,'offline');}},
+    {loadTokens:async()=>pair('saved'),saveTokens:async v=>saved.push(v)});
+  p.render();p.mount();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(saved,[]);
+  assert.equal(p.render().booting,false);
+});
