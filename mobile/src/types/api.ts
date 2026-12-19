@@ -36,8 +36,8 @@ export interface DialogOut {
   created_at: string;
   updated_at: string;
   expires_at: string;
-  // Локальная подпись первого вопроса для удобного списка (опционально)
-  preview?: string;
+  // Только обезличенная подпись сервера.
+  preview?: string | null;
 }
 
 export interface DialogList {

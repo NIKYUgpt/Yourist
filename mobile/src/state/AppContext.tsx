@@ -331,15 +331,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         (a, b) => (a.turn_no ?? 0) - (b.turn_no ?? 0),
       );
       setMessagesByDialog((prev) => ({ ...prev, [dialogId]: sorted }));
-      if (sorted[0]?.text) {
-        setDialogs((prev) =>
-          prev.map((d) =>
-            d.id === dialogId && !d.preview
-              ? { ...d, preview: sorted[0].text.slice(0, 72) }
-              : d,
-          ),
-        );
-      }
       return sorted;
     },
     [settings.useMock],
@@ -366,10 +357,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ? {
                 ...d,
                 updated_at: result.created_at,
-                preview:
-                  d.preview && d.preview !== 'Новый диалог'
-                    ? d.preview
-                    : result.text.slice(0, 72),
               }
             : d,
         ),

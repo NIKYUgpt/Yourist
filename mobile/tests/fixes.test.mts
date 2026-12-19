@@ -147,3 +147,9 @@ test('deadline covers reading response body', async()=>{
   })});
   await assert.rejects(c.request('/demo',{timeoutMs:15}),{status:408});
 });
+test('raw question must not appear in the dialog list', async()=>{
+  const p=provider({createDialog:async()=>({id:'d'}),ask:async()=>({text:'private',id:'1'})});
+  await p.render().createDialog();
+  await p.render().askQuestion({kind:'text',dialog_id:'d',text:'private'});
+  assert.ok(!JSON.stringify(p.render().dialogs).includes('private'));
+});
