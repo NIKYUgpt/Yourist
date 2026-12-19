@@ -43,3 +43,26 @@ test('a successful history update does not trigger another load effect', async (
   await first('d');
   assert.equal(first,p.render().loadDialogMessages);
 });
+
+// Exercise the modal's selection and submit handlers without native views.
+function modal(candidates, count, pendingPayload = {kind:'photo'}) {
+  const mentions = Array.from({length:count},(_,i)=>({start:i*2,end:i*2+1,placeholder:'X'}));
+  const detail = {groups:[{candidates,mentions}],text_sha256:'a'.repeat(64)};
+  const src = readFileSync('src/components/IdentityModal.tsx','utf8').split('    <Modal')[0]
+    + ' {flatMentions,setGroupSame,setGroupDifferent,handleSubmit}); }';
+  const js = ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  const exp = {};
+  let state = {},submitted;
+  const hooks = {useEffect:fn=>fn(),useMemo:fn=>fn(),useRef:current=>({current}),
+    useState:()=>[state,v=>{state=typeof v==='function'?v(state):v;} ]};
+  new Function('require','exports',js)(n=>n==='react'?hooks:{useTheme:()=>({})},exp);
+  const render=()=>exp.IdentityModal({detail,pendingPayload,onConfirm:v=>{submitted=v;}});
+  const ui=render();
+  return {ui, submit(){render().handleSubmit();return submitted.bindings.map(b=>b.participant);}};
+}
+test('409 candidate string goes into the next POST unchanged',()=>{
+  const m=modal(['[ФИО_7]'],2);
+  assert.equal(m.ui.flatMentions[0].candidates[0].id,'[ФИО_7]');
+  m.ui.setGroupSame(0);
+  assert.deepEqual(m.submit(),['[ФИО_7]','[ФИО_7]']);
+});

@@ -66,8 +66,8 @@ export function IdentityModal({
 
     detail.groups.forEach((group, gIdx) => {
       const existingCandidates = (group.candidates || []).map((c, idx) => ({
-        id: c.placeholder,
-        title: c.sample ? `${c.placeholder} (${c.sample})` : `${c.placeholder} (уже в диалоге #${idx + 1})`,
+        id: c,
+        title: c + ' (уже в диалоге #' + (idx + 1) + ')',
       }));
 
       group.mentions.forEach((m, mIdx) => {
@@ -124,7 +124,7 @@ export function IdentityModal({
   const setGroupSame = (groupIndex: number) => {
     if (!detail) return;
     const group = detail.groups[groupIndex];
-    const target = group.candidates?.[0]?.placeholder || `person_g${groupIndex}_1`;
+    const target = group.candidates?.[0] || `person_g${groupIndex}_1`;
     setAssignments((prev) => {
       const next = { ...prev };
       group.mentions.forEach((m) => {
