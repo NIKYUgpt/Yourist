@@ -1,5 +1,6 @@
 """История диалогов. Блокировка строки удерживается до сохранения ответа конвейером."""
 
+import re
 from datetime import date, datetime
 from uuid import UUID
 
@@ -17,6 +18,7 @@ from app.modules.assistant.schemas import QuestionOut
 MAX_HISTORY_TURNS = 6
 MAX_HISTORY_CHARS = 12000
 MAX_PREVIOUS_ANSWER_CHARS = 2000
+PREVIEW_CHARS = 80
 
 
 class DialogIn(BaseModel):
@@ -30,17 +32,30 @@ class DialogOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     expires_at: datetime
+
+
+class DialogListItem(DialogOut):
     preview: str | None = None
 
 
 class DialogList(BaseModel):
-    items: list[DialogOut]
+    items: list[DialogListItem]
     total: int
 
 
 class DialogHistory(BaseModel):
     items: list[QuestionOut]
     total: int
+
+
+def preview(text: str | None) -> str | None:
+    """Начало обезличенного вопроса; метку вроде [ФИО_1] на границе не разрезаем."""
+    if not text:
+        return None
+    cut = text[:PREVIEW_CHARS]
+    if len(text) > PREVIEW_CHARS:
+        cut = re.sub(r"\[[A-ZА-ЯЁ_]*\d*$", "", cut)
+    return cut.strip() or None
 
 
 async def owned(

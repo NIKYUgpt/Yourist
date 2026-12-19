@@ -14,7 +14,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from sqlalchemy import and_, delete, func, select
+from sqlalchemy import delete, func, select
 
 from app.db.session import SessionDep
 from app.modules.ai.profiles import Task
@@ -24,9 +24,11 @@ from app.modules.assistant.dialogs import (
     DialogHistory,
     DialogIn,
     DialogList,
+    DialogListItem,
     DialogOut,
     begin_turn,
     owned,
+    preview,
 )
 from app.modules.assistant.models import Answer, Dialog, Question, QuestionSource
 from app.modules.assistant.pipeline import AnswerFailed, Outcome, Pipeline
@@ -90,34 +92,23 @@ async def list_dialogs(
 ):
     where = Dialog.user_id == user.id
     total = await session.scalar(select(func.count()).select_from(Dialog).where(where))
-    first_turns = (
-        select(Question.dialog_id, func.min(Question.turn_no).label("turn_no"))
-        .where(Question.dialog_id.is_not(None))
-        .group_by(Question.dialog_id)
-        .subquery()
+    first_question = (
+        select(Question.text)
+        .where(Question.dialog_id == Dialog.id)
+        .order_by(Question.turn_no)
+        .limit(1)
+        .scalar_subquery()
     )
-    previews = (
-        select(Question.dialog_id, Question.text)
-        .join(
-            first_turns,
-            and_(
-                Question.dialog_id == first_turns.c.dialog_id,
-                Question.turn_no == first_turns.c.turn_no,
-            ),
-        )
-        .subquery()
-    )
-    result = await session.execute(
-        select(Dialog, previews.c.text)
-        .outerjoin(previews, previews.c.dialog_id == Dialog.id)
+    rows = await session.execute(
+        select(Dialog, first_question)
         .where(where)
         .order_by(Dialog.updated_at.desc(), Dialog.id)
         .limit(limit)
         .offset(offset)
     )
     items = [
-        DialogOut.model_validate(dialog).model_copy(update={"preview": text[:80] if text else None})
-        for dialog, text in result.all()
+        DialogListItem.model_validate(dialog).model_copy(update={"preview": preview(text)})
+        for dialog, text in rows
     ]
     return DialogList(items=items, total=total)
 

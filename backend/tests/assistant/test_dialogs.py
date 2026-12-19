@@ -8,7 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.time import utcnow
 from app.main import app
 from app.modules.ai.service import load_config, save_config
-from app.modules.assistant.dialogs import MAX_HISTORY_CHARS, MAX_HISTORY_TURNS, bounded_history
+from app.modules.assistant.dialogs import (
+    MAX_HISTORY_CHARS,
+    MAX_HISTORY_TURNS,
+    bounded_history,
+    preview,
+)
 from app.modules.assistant.models import Answer, Dialog, Question
 from tests.assistant.test_pipeline import (
     QUESTION,
@@ -224,16 +229,33 @@ async def test_dialogs_require_auth(client):
     assert (await client.post(API + "/dialogs", json={})).status_code == 401
 
 
-async def test_dialog_preview_uses_first_deidentified_question(client, db, indexed, model, user):
+async def test_dialog_preview_is_start_of_first_deidentified_question(
+    client, db, indexed, model, user
+):
     dialog_id = await new_dialog(client, user)
-    assert (
-        await ask(client, user, dialog_id, "A" * 100 + " Петров Иван Иванович")
-    ).status_code == 201
+    for text in (QUESTION, "Какой срок для ответа?"):
+        assert (await ask(client, user, dialog_id, text)).status_code == 201
+    first = await db.scalar(select(Question.text).where(Question.turn_no == 1))
     page = (await client.get(API + "/dialogs", headers=user)).json()
-    item = next(dialog for dialog in page["items"] if dialog["id"] == dialog_id)
-    assert item["preview"] is not None
-    assert len(item["preview"]) <= 80
-    assert "Петров" not in item["preview"]
+    shown = page["items"][0]["preview"]
+    assert "[ФИО_1]" in shown and "Петров" not in shown
+    assert first.startswith(shown) and len(shown) <= 80
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (None, None),
+        ("Короткий вопрос", "Короткий вопрос"),
+        ("а" * 72 + " [ФИО_1]", "а" * 72 + " [ФИО_1]"),  # ровно 80 символов
+        ("а" * 72 + " [ФИО_1] уволен", "а" * 72 + " [ФИО_1]"),
+        ("а" * 75 + " [ФИО_1] уволен", "а" * 75),
+        ("а" * 73 + " [ФИО_12] уволен", "а" * 73),
+        ("а" * 70 + " [ДАТА_РОЖДЕНИЯ_1]", "а" * 70),
+    ],
+)
+def test_preview_does_not_split_labels(text, expected):
+    assert preview(text) == expected
 
 
 async def test_empty_dialog_preview_is_null(client, user):
