@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_SECRET = "dev-only-secret-key-do-not-use-in-production"
@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 30
     email_token_ttl_hours: int = 24
     require_verified_email: bool = True
+
+    history_retention_days: int = Field(0, ge=0, le=36500)
+    history_cleanup_interval_seconds: int = Field(3600, ge=60)
 
     mail_backend: Literal["console", "smtp"] = "console"
     mail_from: str = "Yourist <no-reply@localhost>"
