@@ -121,3 +121,11 @@ test('all pages of dialog list and messages are reachable',async()=>{
   assert.equal(p.render().dialogs.length,53);
   assert.equal((await p.render().loadDialogMessages('d')).at(-1).turn_no,52);
 });
+test('DELETE after refresh reports manual retry and protects against duplicate submits',async()=>{
+  let count=0;
+  const p=provider({deleteDialog:async()=>{count++;throw Object.assign(new ApiError(401,'expired'),{refreshed:true});}});
+  const del=p.render().deleteDialog;
+  const results=await Promise.allSettled([del('d'),del('d')]);
+  assert.equal(count,1);
+  assert.match(results[0].reason.message,/повторите/i);
+});

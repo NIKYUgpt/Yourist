@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { YouristApiClient } from '../api/client';
+import { ApiError, YouristApiClient } from '../api/client';
 import {
   createInitialMockDialogs,
   MOCK_ARTICLES,
@@ -81,6 +81,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const messagesRef = useRef(messagesByDialog);
   messagesRef.current = messagesByDialog;
+  const deleting = useRef(new Set<string>());
   const loads = useRef(new Map<string, symbol>());
 
   const clientRef = useRef<YouristApiClient>(
@@ -214,7 +215,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await clientRef.current.login(email.trim(), password);
       const me = await clientRef.current.me();
       setUser(me);
-      setDialogs(await allPages(offset => clientRef.current.listDialogs(offset, 40)));
     },
     [seedMockState, settings.useMock],
   );
@@ -290,7 +290,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteDialog = useCallback(
     async (dialogId: string) => {
       if (!settings.useMock) {
-        await clientRef.current.deleteDialog(dialogId);
+        if (deleting.current.has(dialogId)) return;
+        deleting.current.add(dialogId);
+        try {
+          await clientRef.current.deleteDialog(dialogId);
+        } catch (error) {
+          if (error instanceof ApiError && error.refreshed) {
+            throw new Error('Вход обновлён. Повторите удаление.');
+          }
+          if (!(error instanceof ApiError && error.status === 404)) throw error;
+        } finally {
+          deleting.current.delete(dialogId);
+        }
       }
       loads.current.delete(dialogId);
       setDialogs((prev) => prev.filter((d) => d.id !== dialogId));

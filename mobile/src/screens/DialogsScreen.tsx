@@ -24,6 +24,12 @@ interface DialogsScreenProps {
   onOpenSettings: () => void;
 }
 
+function showDialogError(error: unknown) {
+  const message = error instanceof Error ? error.message : 'Проверьте сеть и повторите действие.';
+  if (Platform.OS === 'web') globalThis.alert?.(message);
+  else Alert.alert('Не удалось выполнить действие', message);
+}
+
 export function DialogsScreen({ onOpenDialog, onOpenSettings }: DialogsScreenProps) {
   const { palette, mode, toggleMode } = useTheme();
   const {
@@ -41,7 +47,7 @@ export function DialogsScreen({ onOpenDialog, onOpenSettings }: DialogsScreenPro
   const [selectedDate, setSelectedDate] = useState(todayIsoDate());
 
   useEffect(() => {
-    void refreshDialogs();
+    void refreshDialogs().catch(showDialogError);
   }, [refreshDialogs]);
 
   const handleNewDialog = async (customDate?: string) => {
@@ -64,7 +70,7 @@ export function DialogsScreen({ onOpenDialog, onOpenSettings }: DialogsScreenPro
   const confirmDelete = (dialog: DialogOut) => {
     if (Platform.OS === 'web') {
       if (globalThis.confirm?.('Удалить этот диалог и его таблицу меток?')) {
-        void deleteDialog(dialog.id);
+        void deleteDialog(dialog.id).catch(showDialogError);
       }
       return;
     }
@@ -76,7 +82,7 @@ export function DialogsScreen({ onOpenDialog, onOpenSettings }: DialogsScreenPro
         {
           text: 'Удалить',
           style: 'destructive',
-          onPress: () => void deleteDialog(dialog.id),
+          onPress: () => void deleteDialog(dialog.id).catch(showDialogError),
         },
       ],
     );
