@@ -30,6 +30,7 @@ class DialogOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     expires_at: datetime
+    preview: str | None = None
 
 
 class DialogList(BaseModel):

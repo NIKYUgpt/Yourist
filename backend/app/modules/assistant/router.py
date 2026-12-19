@@ -14,7 +14,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, select
 
 from app.db.session import SessionDep
 from app.modules.ai.profiles import Task
@@ -90,14 +90,36 @@ async def list_dialogs(
 ):
     where = Dialog.user_id == user.id
     total = await session.scalar(select(func.count()).select_from(Dialog).where(where))
-    rows = await session.scalars(
-        select(Dialog)
+    first_turns = (
+        select(Question.dialog_id, func.min(Question.turn_no).label("turn_no"))
+        .where(Question.dialog_id.is_not(None))
+        .group_by(Question.dialog_id)
+        .subquery()
+    )
+    previews = (
+        select(Question.dialog_id, Question.text)
+        .join(
+            first_turns,
+            and_(
+                Question.dialog_id == first_turns.c.dialog_id,
+                Question.turn_no == first_turns.c.turn_no,
+            ),
+        )
+        .subquery()
+    )
+    result = await session.execute(
+        select(Dialog, previews.c.text)
+        .outerjoin(previews, previews.c.dialog_id == Dialog.id)
         .where(where)
         .order_by(Dialog.updated_at.desc(), Dialog.id)
         .limit(limit)
         .offset(offset)
     )
-    return DialogList(items=[DialogOut.model_validate(d) for d in rows], total=total)
+    items = [
+        DialogOut.model_validate(dialog).model_copy(update={"preview": text[:80] if text else None})
+        for dialog, text in result.all()
+    ]
+    return DialogList(items=items, total=total)
 
 
 @router.get("/dialogs/{dialog_id}", response_model=DialogOut)
