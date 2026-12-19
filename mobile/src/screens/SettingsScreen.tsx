@@ -28,10 +28,15 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
   const [healthResult, setHealthResult] = useState<{ ok: boolean; message: string } | null>(null);
 
   const handleSaveUrls = async () => {
-    await updateSettings({
+    try {
+      await updateSettings({
       apiBaseUrl: apiUrl.trim() || 'http://127.0.0.1:8000',
       corpusBaseUrl: corpusUrl.trim() || 'http://127.0.0.1:8001',
-    });
+      });
+    } catch {
+      setHealthResult({ok:false, message:'Проверьте HTTPS-адреса API и корпуса.'});
+      return;
+    }
     setChecking(true);
     const res = await checkHealth();
     setHealthResult(res);

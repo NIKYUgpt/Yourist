@@ -95,3 +95,11 @@ test('late refresh cannot replace another session or clear it', async()=>{
     assert.deepEqual(c.getTokens(),pair('new'));
   }
 });
+test('destination changes invalidate both credentials and reject insecure remotes',()=>{
+  const c=new YouristApiClient({apiBaseUrl:base});
+  c.setTokens(pair('old'));
+  c.setBaseUrls(base,'https://law.invalid');
+  assert.equal(c.getTokens(),null);
+  assert.throws(()=>c.setBaseUrls('http://other.invalid'));
+  assert.throws(()=>c.setBaseUrls('https://x:pass@test.invalid'));
+});

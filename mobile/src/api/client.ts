@@ -70,15 +70,30 @@ export class YouristApiClient {
   private onTokensChanged?: (tokens: TokenPair | null) => void;
 
   constructor(options: ApiClientOptions) {
-    this.apiBaseUrl = options.apiBaseUrl.replace(/\/+$/, '');
-    this.corpusBaseUrl = (options.corpusBaseUrl || options.apiBaseUrl).replace(/\/+$/, '');
+    this.apiBaseUrl = this.origin(options.apiBaseUrl);
+    this.corpusBaseUrl = this.origin(options.corpusBaseUrl || options.apiBaseUrl);
     this.fetcher = options.fetcher || globalThis.fetch.bind(globalThis);
     this.onTokensChanged = options.onTokensChanged;
   }
 
+  private origin(value: string) {
+    const url = new URL(value);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if ((url.protocol !== 'https:' && !(local && url.protocol === 'http:')) ||
+        url.username || url.password || url.search || url.hash || url.pathname !== '/') {
+      throw new Error('Укажите HTTPS-адрес сервера без пути и пароля.');
+    }
+    return url.origin;
+  }
+
   setBaseUrls(apiBaseUrl: string, corpusBaseUrl?: string): void {
-    this.apiBaseUrl = apiBaseUrl.replace(/\/+$/, '');
-    this.corpusBaseUrl = (corpusBaseUrl || apiBaseUrl).replace(/\/+$/, '');
+    const api = this.origin(apiBaseUrl);
+    const corpus = this.origin(corpusBaseUrl || apiBaseUrl);
+    if (api !== this.apiBaseUrl || corpus !== this.corpusBaseUrl) {
+      this.updateTokens(null);
+      this.apiBaseUrl = api;
+      this.corpusBaseUrl = corpus;
+    }
   }
 
   setTokens(tokens: TokenPair | null): void {
@@ -123,6 +138,9 @@ export class YouristApiClient {
     };
 
     const generation = this.generation;
+    if (baseUrl !== this.apiBaseUrl && baseUrl !== this.corpusBaseUrl) {
+      throw new ApiError(400, 'Неизвестный адрес сервера');
+    }
     const usedAccess = authorized && this.tokens ? this.tokens.access_token : null;
     if (usedAccess) {
       headers.Authorization = `Bearer ${usedAccess}`;
@@ -145,6 +163,7 @@ export class YouristApiClient {
             : isFormData
               ? (body as FormData)
               : JSON.stringify(body),
+        redirect: 'error',
         signal: controller?.signal,
       });
     } catch (err) {

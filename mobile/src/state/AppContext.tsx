@@ -89,8 +89,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       const savedSettings = await loadSettings();
       if (!active) return;
+      try {
+        clientRef.current.setBaseUrls(savedSettings.apiBaseUrl, savedSettings.corpusBaseUrl);
+      } catch {
+        await saveTokens(null);
+        setBooting(false);
+        return;
+      }
       setSettings(savedSettings);
-      clientRef.current.setBaseUrls(savedSettings.apiBaseUrl, savedSettings.corpusBaseUrl);
 
       if (!savedSettings.useMock) {
         const tokens = await loadTokens();
@@ -113,13 +119,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const updateSettings = useCallback(async (patch: Partial<StoredSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      clientRef.current.setBaseUrls(next.apiBaseUrl, next.corpusBaseUrl);
-      void saveSettings(next);
-      return next;
-    });
-  }, []);
+    const next = { ...settings, ...patch };
+    if (next.useMock !== settings.useMock) {
+      await clientRef.current.logout();
+      setUser(null);
+      setDialogs([]);
+      setMessagesByDialog({});
+    }
+    clientRef.current.setBaseUrls(next.apiBaseUrl, next.corpusBaseUrl);
+    setSettings(next);
+    await saveSettings(next);
+  }, [settings]);
 
   const checkHealth = useCallback(async () => {
     if (settings.useMock) {
