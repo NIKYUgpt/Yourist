@@ -103,3 +103,14 @@ test('destination changes invalidate both credentials and reject insecure remote
   assert.throws(()=>c.setBaseUrls('http://other.invalid'));
   assert.throws(()=>c.setBaseUrls('https://x:pass@test.invalid'));
 });
+test('Web sends binary multipart instead of a React Native descriptor',async()=>{
+  for(const kind of ['photo','voice']){
+    const c=new YouristApiClient({apiBaseUrl:base,fetcher:async(_,opts)=>{
+      const file=opts.body.get('file');
+      assert.ok(file instanceof Blob);
+      assert.equal(await file.text(),'data');
+      return Response.json({ok:true});
+    }});
+    await c.ask({kind,dialog_id:'d',file:{uri:'data:text/plain,data',name:'test',mimeType:'text/plain'}});
+  }
+});

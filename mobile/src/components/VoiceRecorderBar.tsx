@@ -111,7 +111,12 @@ export function VoiceRecorderBar({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
 
-    if (useMock || Platform.OS === 'web') {
+    if (Platform.OS === 'web' && !useMock) {
+      onError('Запись голоса доступна в приложении на телефоне.');
+      onCancel();
+      return;
+    }
+    if (useMock) {
       onFinish({
         uri: 'mock://voice-question.m4a',
         name: `voice-${Date.now()}.m4a`,

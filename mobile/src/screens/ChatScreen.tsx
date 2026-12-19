@@ -609,7 +609,7 @@ export function ChatScreen({ dialog, onBack, onSwitchDialog }: ChatScreenProps) 
                 >
                   <Ionicons name="arrow-up" size={20} color={palette.accentText} />
                 </Pressable>
-              ) : (
+              ) : Platform.OS === 'web' && !settings.useMock ? null : (
                 <Pressable
                   onPress={() => setRecording(true)}
                   disabled={Boolean(sendingSource) || sessionExpired}

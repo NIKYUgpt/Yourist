@@ -345,7 +345,7 @@ export class YouristApiClient {
   /**
    * Отправка вопроса (текст / голос / фото). Таймаут 120с для локальных моделей + verify.
    */
-  ask(payload: PendingQuestionPayload, resolution?: PersonResolution): Promise<QuestionOut> {
+  async ask(payload: PendingQuestionPayload, resolution?: PersonResolution): Promise<QuestionOut> {
     if (payload.kind === 'text') {
       return this.request<QuestionOut>('/assistant/questions', {
         method: 'POST',
@@ -364,12 +364,15 @@ export class YouristApiClient {
     }
 
     const form = new FormData();
-    // React Native FormData ожидает объект { uri, name, type }
-    form.append('file', {
-      uri: payload.file.uri,
-      name: payload.file.name,
-      type: payload.file.mimeType,
-    } as unknown as Blob);
+    const file = payload.file;
+    if (globalThis.navigator?.product === 'ReactNative') {
+      form.append('file', {uri:file.uri, name:file.name, type:file.mimeType} as unknown as Blob);
+    } else {
+      if (!/^(blob:|data:)/.test(file.uri)) throw new ApiError(400, 'Выберите локальный файл');
+      const response = await fetch(file.uri);
+      if (!response.ok) throw new ApiError(400, 'Не удалось прочитать файл');
+      form.append('file', await response.blob(), file.name);
+    }
     form.append('dialog_id', payload.dialog_id);
     if (payload.kind === 'photo' && payload.text) {
       form.append('text', payload.text);
