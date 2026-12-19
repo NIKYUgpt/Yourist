@@ -63,6 +63,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [dialogsLoading, setDialogsLoading] = useState(false);
   const [messagesByDialog, setMessagesByDialog] = useState<Record<string, QuestionOut[]>>({});
 
+  const messagesRef = useRef(messagesByDialog);
+  messagesRef.current = messagesByDialog;
+  const loads = useRef(new Map<string, symbol>());
+
   const clientRef = useRef<YouristApiClient>(
     new YouristApiClient({
       apiBaseUrl: DEFAULT_SETTINGS.apiBaseUrl,
@@ -223,6 +227,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!settings.useMock) {
       await clientRef.current.logout();
     }
+    loads.current.clear();
     setUser(null);
     setDialogs([]);
     setMessagesByDialog({});
@@ -257,6 +262,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!settings.useMock) {
         await clientRef.current.deleteDialog(dialogId);
       }
+      loads.current.delete(dialogId);
       setDialogs((prev) => prev.filter((d) => d.id !== dialogId));
       setMessagesByDialog((prev) => {
         const next = { ...prev };
@@ -270,9 +276,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const loadDialogMessages = useCallback(
     async (dialogId: string): Promise<QuestionOut[]> => {
       if (settings.useMock) {
-        return messagesByDialog[dialogId] || [];
+        return messagesRef.current[dialogId] || [];
       }
+      const ticket = Symbol();
+      loads.current.set(dialogId, ticket);
       const history = await clientRef.current.dialogMessages(dialogId, 0, 50);
+      if (loads.current.get(dialogId) !== ticket) return [];
       const sorted = [...history.items].sort(
         (a, b) => (a.turn_no ?? 0) - (b.turn_no ?? 0),
       );
@@ -288,7 +297,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return sorted;
     },
-    [messagesByDialog, settings.useMock],
+    [settings.useMock],
   );
 
   const askQuestion = useCallback(
@@ -301,6 +310,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ? await runMockAsk(payload, existing.length + 1, resolution)
         : await clientRef.current.ask(payload, resolution);
 
+      loads.current.delete(payload.dialog_id);
       setMessagesByDialog((prev) => ({
         ...prev,
         [payload.dialog_id]: [...(prev[payload.dialog_id] || []), result],
