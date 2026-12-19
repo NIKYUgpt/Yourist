@@ -65,6 +65,7 @@ export class YouristApiClient {
   private corpusBaseUrl: string;
   private fetcher: typeof fetch;
   private tokens: TokenPair | null = null;
+  private generation = 0;
   private refreshing: Promise<boolean> | null = null;
   private onTokensChanged?: (tokens: TokenPair | null) => void;
 
@@ -81,6 +82,8 @@ export class YouristApiClient {
   }
 
   setTokens(tokens: TokenPair | null): void {
+    this.generation++;
+    this.refreshing = null;
     this.tokens = tokens;
   }
 
@@ -89,7 +92,8 @@ export class YouristApiClient {
   }
 
   private updateTokens(tokens: TokenPair | null): void {
-    this.tokens = tokens;
+    if (!tokens) this.setTokens(null);
+    else this.tokens = tokens;
     this.onTokensChanged?.(tokens);
   }
 
@@ -118,6 +122,7 @@ export class YouristApiClient {
       Accept: 'application/json',
     };
 
+    const generation = this.generation;
     const usedAccess = authorized && this.tokens ? this.tokens.access_token : null;
     if (usedAccess) {
       headers.Authorization = `Bearer ${usedAccess}`;
@@ -151,6 +156,10 @@ export class YouristApiClient {
       if (timer) clearTimeout(timer);
     }
 
+    const checkSession = () => {
+      if (generation !== this.generation) throw new ApiError(409, 'Сеанс изменился');
+    };
+    checkSession();
     if (response.status === 204) {
       return null as T;
     }
@@ -165,6 +174,7 @@ export class YouristApiClient {
       }
     }
 
+    checkSession();
     if (!response.ok) {
       const detail =
         typeof data === 'object' && data !== null && 'detail' in data
@@ -194,6 +204,7 @@ export class YouristApiClient {
     if (this.tokens.access_token !== usedAccess) return Promise.resolve(true);
 
     if (!this.refreshing) {
+      const generation = this.generation;
       const refreshToken = this.tokens.refresh_token;
       this.refreshing = (async () => {
         try {
@@ -202,16 +213,16 @@ export class YouristApiClient {
             body: { refresh_token: refreshToken },
             authorized: false,
           });
-          if (!this.tokens) return false; // пользователь успел выйти
+          if (generation !== this.generation || !this.tokens) return false; // пользователь успел выйти
           this.updateTokens(pair);
           return true;
         } catch (err) {
-          if (err instanceof ApiError && err.status === 401) {
+          if (generation === this.generation && err instanceof ApiError && err.status === 401) {
             this.updateTokens(null);
           }
           return false;
         } finally {
-          this.refreshing = null;
+          if (generation === this.generation) this.refreshing = null;
         }
       })();
     }
@@ -228,6 +239,7 @@ export class YouristApiClient {
   // --- Auth ---
 
   async login(email: string, password: string): Promise<TokenPair> {
+    this.setTokens(null);
     const pair = await this.request<TokenPair>('/auth/login', {
       method: 'POST',
       body: { email, password },

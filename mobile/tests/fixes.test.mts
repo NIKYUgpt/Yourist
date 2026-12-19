@@ -81,3 +81,17 @@ test('four people remain distinct, retry is stable, new question gets fresh IDs'
   assert.deepEqual(separate(question),ids);
   assert.equal(new Set([...ids,...separate({kind:'photo'})]).size,8);
 });
+const pair=id=>({access_token:id,refresh_token:'refresh'+id});
+const base='https://test.invalid';
+test('late refresh cannot replace another session or clear it', async()=>{
+  for(const status of [200,401]){
+    let finish;
+    const c=new YouristApiClient({apiBaseUrl:base,fetcher:()=>new Promise(r=>finish=r)});
+    c.setTokens(pair('old'));
+    const task=c.renew('old');
+    c.setTokens(null);c.setTokens(pair('new'));
+    finish(Response.json(pair('late'),{status}));
+    await task;
+    assert.deepEqual(c.getTokens(),pair('new'));
+  }
+});

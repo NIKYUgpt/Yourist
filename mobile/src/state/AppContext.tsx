@@ -73,6 +73,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       corpusBaseUrl: DEFAULT_SETTINGS.corpusBaseUrl,
       onTokensChanged: (tokens) => {
         void saveTokens(tokens);
+        if (!tokens) {
+          loads.current.clear();
+          setUser(null);
+          setDialogs([]);
+          setMessagesByDialog({});
+        }
       },
     }),
   );
