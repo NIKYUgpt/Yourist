@@ -45,6 +45,8 @@ test('a successful history update does not trigger another load effect', async (
 });
 
 // Exercise the modal's selection and submit handlers without native views.
+let modalModule;
+let modalHooks;
 function modal(candidates, count, pendingPayload = {kind:'photo'}) {
   const mentions = Array.from({length:count},(_,i)=>({start:i*2,end:i*2+1,placeholder:'X'}));
   const detail = {groups:[{candidates,mentions}],text_sha256:'a'.repeat(64)};
@@ -55,8 +57,13 @@ function modal(candidates, count, pendingPayload = {kind:'photo'}) {
   let state = {},submitted;
   const hooks = {useEffect:fn=>fn(),useMemo:fn=>fn(),useRef:current=>({current}),
     useState:()=>[state,v=>{state=typeof v==='function'?v(state):v;} ]};
-  new Function('require','exports',js)(n=>n==='react'?hooks:{useTheme:()=>({})},exp);
-  const render=()=>exp.IdentityModal({detail,pendingPayload,onConfirm:v=>{submitted=v;}});
+  modalHooks=hooks;
+  if (!modalModule) {
+    const react=new Proxy({}, {get:(_,key)=>modalHooks[key]});
+    new Function('require','exports',js)(n=>n==='react'?react:{useTheme:()=>({})},exp);
+    modalModule=exp;
+  }
+  const render=()=>modalModule.IdentityModal({detail,pendingPayload,onConfirm:v=>{submitted=v;}});
   const ui=render();
   return {ui, submit(){render().handleSubmit();return submitted.bindings.map(b=>b.participant);}};
 }
@@ -65,4 +72,12 @@ test('409 candidate string goes into the next POST unchanged',()=>{
   assert.equal(m.ui.flatMentions[0].candidates[0].id,'[ФИО_7]');
   m.ui.setGroupSame(0);
   assert.deepEqual(m.submit(),['[ФИО_7]','[ФИО_7]']);
+});
+test('four people remain distinct, retry is stable, new question gets fresh IDs',()=>{
+  const question={kind:'photo'};
+  const separate=p=>{const m=modal([],4,p);m.ui.setGroupDifferent(0);return m.submit();};
+  const ids=separate(question);
+  assert.equal(new Set(ids).size,4);
+  assert.deepEqual(separate(question),ids);
+  assert.equal(new Set([...ids,...separate({kind:'photo'})]).size,8);
 });

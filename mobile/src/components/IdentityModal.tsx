@@ -44,6 +44,17 @@ const REASON_LABELS: Record<string, string> = {
   explicit_alias: 'Упомянутый псевдоним',
 };
 
+const questionIds = new WeakMap<PendingQuestionPayload, string>();
+let serial = 0;
+
+function questionId(payload: PendingQuestionPayload | null) {
+  if (!payload) return 'empty';
+  if (!questionIds.has(payload)) {
+    questionIds.set(payload, Date.now().toString(36) + '_' + (++serial).toString(36));
+  }
+  return questionIds.get(payload)!;
+}
+
 export function IdentityModal({
   visible,
   detail,
@@ -56,6 +67,8 @@ export function IdentityModal({
   const { palette } = useTheme();
   const [assignments, setAssignments] = useState<Record<string, string>>({});
 
+  const prefix = questionId(pendingPayload);
+  const person = (group: number, index: number) => 'person_' + prefix + '_' + group + '_' + index;
   const isTextSource = pendingPayload?.kind === 'text';
   const sourceText = isTextSource ? pendingPayload.text : '';
 
@@ -81,9 +94,10 @@ export function IdentityModal({
           label: extracted || m.placeholder,
           candidates: [
             ...existingCandidates,
-            { id: `person_g${gIdx}_1`, title: 'Участник А' },
-            { id: `person_g${gIdx}_2`, title: 'Участник Б' },
-            { id: `person_g${gIdx}_3`, title: 'Участник В' },
+            ...Array.from({ length: Math.max(3, group.mentions.length) }, (_, index) => ({
+              id: person(gIdx, index),
+              title: 'Участник ' + ('АБВ'[index] || String(index + 1)),
+            })),
           ],
         });
         void mIdx;
@@ -91,7 +105,7 @@ export function IdentityModal({
     });
 
     return list;
-  }, [detail, isTextSource, sourceText]);
+  }, [detail, isTextSource, sourceText, prefix]);
 
   // Инициализация дефолтных назначений при каждом новом 409 (по умолчанию — разные участники, безопасно)
   useEffect(() => {
@@ -103,11 +117,11 @@ export function IdentityModal({
     detail.groups.forEach((group, gIdx) => {
       group.mentions.forEach((m, mIdx) => {
         const key = `${gIdx}:${m.start}:${m.end}`;
-        init[key] = `person_g${gIdx}_${Math.min(mIdx + 1, 3)}`;
+        init[key] = person(gIdx, mIdx);
       });
     });
     setAssignments(init);
-  }, [detail]);
+  }, [detail, prefix]);
 
   const segments = useMemo(() => {
     if (!isTextSource || !sourceText || flatMentions.length === 0) return [];
@@ -124,7 +138,7 @@ export function IdentityModal({
   const setGroupSame = (groupIndex: number) => {
     if (!detail) return;
     const group = detail.groups[groupIndex];
-    const target = group.candidates?.[0] || `person_g${groupIndex}_1`;
+    const target = group.candidates?.[0] || person(groupIndex, 0);
     setAssignments((prev) => {
       const next = { ...prev };
       group.mentions.forEach((m) => {
@@ -140,7 +154,7 @@ export function IdentityModal({
     setAssignments((prev) => {
       const next = { ...prev };
       group.mentions.forEach((m, mIdx) => {
-        next[`${groupIndex}:${m.start}:${m.end}`] = `person_g${groupIndex}_${Math.min(mIdx + 1, 3)}`;
+        next[`${groupIndex}:${m.start}:${m.end}`] = person(groupIndex, mIdx);
       });
       return next;
     });
@@ -151,7 +165,7 @@ export function IdentityModal({
     const bindings: PersonBinding[] = flatMentions.map((fm) => ({
       start: fm.mention.start,
       end: fm.mention.end,
-      participant: assignments[fm.key] || `person_g${fm.groupIndex}_1`,
+      participant: assignments[fm.key] || person(fm.groupIndex, 0),
     }));
 
     onConfirm({
