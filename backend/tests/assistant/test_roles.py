@@ -238,3 +238,31 @@ def test_assigned_role_is_found_next_to_unrelated_condition(answer):
 )
 def test_branches_and_unknown_roles_are_allowed(answer):
     assert roles.unconfirmed(answer, NO_ROLES, []) == []
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "[ФИО_2] обязан выдать [ФИО_1] копии документов как его работодатель.",
+        "[ФИО_1] должен предоставить [ФИО_2] сведения как её работодатель.",
+        "[ФИО_2] обязуется дать [ФИО_1] документы как его работодателю.",
+        "Работодатель [ФИО_2] передал приказ работнику [ФИО_1].",
+        "[ФИО_1] подчинён [ФИО_2] и получает от него распоряжения.",
+        "[ФИО_2] является руководителем [ФИО_1] и подписал приказ.",
+    ],
+)
+def test_guessed_roles_at_end_of_sentence(answer):
+    assert roles.unconfirmed(answer, NO_ROLES, [])
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Если [ФИО_1] — работник, он вправе запросить документы.",
+        "При условии, что [ФИО_2] является работодателем, он обязан ответить.",
+        "Допустим, [ФИО_1] работает у [ФИО_2]; тогда он подаёт заявление.",
+        "Либо [ФИО_1] — работник, либо [ФИО_2] — работник; роли не установлены.",
+    ],
+)
+def test_conditional_role_phrases_are_not_violations(answer):
+    assert roles.unconfirmed(answer, NO_ROLES, []) == []

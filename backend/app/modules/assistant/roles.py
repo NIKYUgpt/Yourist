@@ -61,6 +61,13 @@ _CLAUSES = re.compile(r"[.!?;\n]+")
 _MARKUP = re.compile(r"[*_`#]+(?!\d)")
 
 
+_GIVES_AS_EMPLOYER = re.compile(
+    rf"(?P<employer>{_LABEL})\s+(?:[\w-]+\s+)*?(?:выдать|предоставить|дать)\s+"
+    rf"(?P<employee>{_LABEL})[^.!?\n]*?(?:как|в\s+качестве)\s+(?:его|её|их)\s+{_EMPLOYER}",
+    re.IGNORECASE,
+)
+
+
 def labels(text: str) -> list[str]:
     """Метки участников в порядке первого появления."""
     return list(dict.fromkeys(_LABELS.findall(text)))
@@ -78,6 +85,9 @@ def _matches(clause: str) -> list[tuple[int, str, str]]:
         found.append((m.start(), m["label"], EMPLOYEE))
         if m["employer"]:
             found.append((m.start(), m["employer"], EMPLOYER))
+    for m in _GIVES_AS_EMPLOYER.finditer(clause):
+        found.append((m.start(), m["employer"], EMPLOYER))
+        found.append((m.start(), m["employee"], EMPLOYEE))
     return sorted(found)
 
 
