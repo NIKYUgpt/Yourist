@@ -53,6 +53,22 @@ interface AppContextValue {
   ) => Promise<{ article: ArticleOut; history: PeriodOut[] }>;
 }
 
+async function allPages<T extends { id: string }>(
+  fetchPage: (offset: number) => Promise<{items:T[];total:number}>,
+) {
+  const rows = new Map<string,T>();
+  let offset = 0;
+  let total = Infinity;
+  while (offset < total) {
+    const page = await fetchPage(offset);
+    total = Math.min(total, page.total);
+    if (!page.items.length) break;
+    for (const item of page.items) rows.set(item.id, item);
+    offset += page.items.length;
+  }
+  return Array.from(rows.values());
+}
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -164,8 +180,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     setDialogsLoading(true);
     try {
-      const list = await clientRef.current.listDialogs(0, 40);
-      setDialogs(list.items);
+      setDialogs(await allPages(offset => clientRef.current.listDialogs(offset, 40)));
     } finally {
       setDialogsLoading(false);
     }
@@ -199,8 +214,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await clientRef.current.login(email.trim(), password);
       const me = await clientRef.current.me();
       setUser(me);
-      const list = await clientRef.current.listDialogs(0, 40);
-      setDialogs(list.items);
+      setDialogs(await allPages(offset => clientRef.current.listDialogs(offset, 40)));
     },
     [seedMockState, settings.useMock],
   );
@@ -296,9 +310,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const ticket = Symbol();
       loads.current.set(dialogId, ticket);
-      const history = await clientRef.current.dialogMessages(dialogId, 0, 50);
+      const history = await allPages(offset => clientRef.current.dialogMessages(dialogId, offset, 50));
       if (loads.current.get(dialogId) !== ticket) return [];
-      const sorted = [...history.items].sort(
+      const sorted = history.sort(
         (a, b) => (a.turn_no ?? 0) - (b.turn_no ?? 0),
       );
       setMessagesByDialog((prev) => ({ ...prev, [dialogId]: sorted }));

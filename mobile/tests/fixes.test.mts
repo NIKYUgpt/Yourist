@@ -114,3 +114,10 @@ test('Web sends binary multipart instead of a React Native descriptor',async()=>
     await c.ask({kind,dialog_id:'d',file:{uri:'data:text/plain,data',name:'test',mimeType:'text/plain'}});
   }
 });
+test('all pages of dialog list and messages are reachable',async()=>{
+  const page=async(offset,limit)=>({items:Array.from({length:Math.min(limit,53-offset)},(_,j)=>({id:String(j+offset),turn_no:j+offset})),total:53});
+  const p=provider({listDialogs:page,dialogMessages:(_,o,l)=>page(o,l)});
+  await p.render().refreshDialogs();
+  assert.equal(p.render().dialogs.length,53);
+  assert.equal((await p.render().loadDialogMessages('d')).at(-1).turn_no,52);
+});
