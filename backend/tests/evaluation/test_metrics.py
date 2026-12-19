@@ -44,7 +44,7 @@ def test_facts_and_citations():
         id="probation",
         text="?",
         articles=["70"],
-        facts=[{"name": "3 месяца", "pattern": "(3|тр[её]х|три)[\s-]*(х\s*)?месяц"}],
+        facts=[{"name": "3 месяца", "pattern": r"(3|тр[её]х|три)[\s-]*(х\s*)?месяц"}],
     )
     sources = [FakeHit("71"), FakeHit("70")]
     good = score_answer(q, "Не более трёх месяцев [2].", report(markers=[2]), sources)
