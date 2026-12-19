@@ -222,3 +222,22 @@ def test_history_is_bounded_and_keeps_recent_questions():
 
 async def test_dialogs_require_auth(client):
     assert (await client.post(API + "/dialogs", json={})).status_code == 401
+
+
+async def test_dialog_preview_uses_first_deidentified_question(client, db, indexed, model, user):
+    dialog_id = await new_dialog(client, user)
+    assert (
+        await ask(client, user, dialog_id, "A" * 100 + " Петров Иван Иванович")
+    ).status_code == 201
+    page = (await client.get(API + "/dialogs", headers=user)).json()
+    item = next(dialog for dialog in page["items"] if dialog["id"] == dialog_id)
+    assert item["preview"] is not None
+    assert len(item["preview"]) <= 80
+    assert "Петров" not in item["preview"]
+
+
+async def test_empty_dialog_preview_is_null(client, user):
+    dialog_id = await new_dialog(client, user)
+    page = (await client.get(API + "/dialogs", headers=user)).json()
+    item = next(dialog for dialog in page["items"] if dialog["id"] == dialog_id)
+    assert item["preview"] is None
