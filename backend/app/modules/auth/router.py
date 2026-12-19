@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 
 from app.core.mail import MailerDep
@@ -9,6 +9,7 @@ from app.modules.auth import service
 from app.modules.auth.deps import CurrentUser, require_roles
 from app.modules.auth.models import Role, User
 from app.modules.auth.schemas import (
+    DeleteAccountIn,
     EmailIn,
     EmailTokenIn,
     LoginIn,
@@ -58,6 +59,13 @@ async def refresh(data: RefreshIn, session: SessionDep):
 @auth_router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(data: RefreshIn, session: SessionDep) -> None:
     await service.revoke_refresh(session, data.refresh_token)
+
+
+@users_router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(
+    data: DeleteAccountIn, request: Request, user: CurrentUser, session: SessionDep
+) -> None:
+    await service.delete_account(session, user, data.password, request.app.state.deid_client)
 
 
 @users_router.get("/me", response_model=UserOut)

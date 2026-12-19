@@ -3,12 +3,11 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Request, status
 
-from app.core.principal import require_role
 from app.core.roles import Role
 from app.db.session import SessionDep
 from app.modules.ai.profiles import Mode
 from app.modules.ai.service import AIDep, AIGateway, get_registry, load_config
-from app.modules.auth.deps import CurrentUser
+from app.modules.auth.deps import CurrentUser, require_roles
 from app.modules.corpus.sync import today_msk
 from app.modules.search.indexer import IndexWorker, index_status
 from app.modules.search.retrieval import search
@@ -18,7 +17,7 @@ from app.modules.search.schemas import IndexStatusOut, SearchOut
 router = APIRouter(prefix="/search", tags=["search"])
 # управление индексом — в сервисе корпуса, где индекс и строится
 index_router = APIRouter(prefix="/search/index", tags=["search"])
-admin_only = Depends(require_role(Role.ADMIN))
+admin_only = Depends(require_roles(Role.ADMIN))
 
 
 @router.get("", response_model=SearchOut)

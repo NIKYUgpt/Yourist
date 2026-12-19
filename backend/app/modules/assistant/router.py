@@ -40,7 +40,7 @@ from app.modules.assistant.schemas import (
     QuestionOut,
 )
 from app.modules.auth.deps import CurrentUser
-from app.modules.auth.models import Role
+from app.modules.auth.models import Role, User
 from app.modules.corpus.sync import today_msk
 from app.modules.deid.api import DeidClient, DeidUnavailable, MediaError, parse_person_resolution
 from app.modules.deid.service import summary
@@ -65,6 +65,9 @@ async def _pipeline(session, ai, deid, user, dialog_id, on):
 
 @router.post("/dialogs", response_model=DialogOut, status_code=201)
 async def create_dialog(data: DialogIn, user: CurrentUser, session: SessionDep, deid: DeidDep):
+    # Не создаём новую карту во время удаления аккаунта.
+    if await session.get(User, user.id, with_for_update={"read": True}) is None:
+        raise HTTPException(401, "Требуется авторизация")
     info = await deid.create_session(user.id)
     dialog = Dialog(
         user_id=user.id,

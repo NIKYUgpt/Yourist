@@ -69,6 +69,11 @@ class SessionStore:
         self.entries[info.id] = _Entry(info)
         return info
 
+    def remove_user(self, user_id: UUID) -> None:
+        for key, entry in list(self.entries.items()):
+            if entry.info.user_id == user_id:
+                self.remove(key, user_id)
+
     def remove(self, key: UUID, user_id: UUID) -> None:
         entry = self.entries.get(key)
         if entry is not None and entry.info.user_id == user_id:
