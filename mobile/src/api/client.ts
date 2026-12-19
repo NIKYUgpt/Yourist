@@ -154,6 +154,7 @@ export class YouristApiClient {
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
     let response: Response;
+    let rawText: string;
     try {
       response = await this.fetcher(`${baseUrl}/api/v1${path}`, {
         method,
@@ -167,9 +168,10 @@ export class YouristApiClient {
         redirect: 'error',
         signal: controller?.signal,
       });
+      rawText = response.status === 204 ? '' : await response.text();
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new ApiError(408, 'Превышено время ожидания ответа сервера. Попробуйте ещё раз.');
+        throw new ApiError(408, 'Время ожидания истекло. Перед повтором проверьте историю диалога.');
       }
       throw new ApiError(0, 'Не удалось подключиться к серверу Yourist. Проверьте адрес и сеть.');
     } finally {
@@ -185,7 +187,7 @@ export class YouristApiClient {
     }
 
     let data: unknown = null;
-    const rawText = await response.text();
+
     if (rawText) {
       try {
         data = JSON.parse(rawText);

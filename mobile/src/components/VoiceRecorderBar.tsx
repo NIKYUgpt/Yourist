@@ -29,6 +29,7 @@ export function VoiceRecorderBar({
   onError,
 }: VoiceRecorderBarProps) {
   const { palette } = useTheme();
+  const finishing = React.useRef(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [seconds, setSeconds] = useState(0);
   const [ready, setReady] = useState(false);
@@ -107,6 +108,8 @@ export function VoiceRecorderBar({
   };
 
   const handleSend = async () => {
+    if (finishing.current) return;
+    finishing.current = true;
     if (Platform.OS !== 'web') {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }

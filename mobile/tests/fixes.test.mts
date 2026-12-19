@@ -138,3 +138,12 @@ test('offline boot preserves credentials until authoritative rejection',async()=
   assert.deepEqual(saved,[]);
   assert.equal(p.render().booting,false);
 });
+test('deadline covers reading response body', async()=>{
+  const c=new YouristApiClient({apiBaseUrl:base,fetcher:async(_,opts)=>({
+    ok:true,status:200,text:()=>new Promise((res,rej)=>{
+      const timer=setTimeout(()=>res('{}'),80);
+      opts.signal.addEventListener('abort',()=>{clearTimeout(timer);rej(opts.signal.reason);});
+    }),
+  })});
+  await assert.rejects(c.request('/demo',{timeoutMs:15}),{status:408});
+});
