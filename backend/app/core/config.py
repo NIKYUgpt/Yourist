@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     email_token_ttl_hours: int = 24
     require_verified_email: bool = True
 
+    rate_window_seconds: int = Field(60, ge=1, le=86400)
+    rate_login_ip: int = Field(30, ge=1)
+    rate_login_email: int = Field(10, ge=1)
+    rate_register_ip: int = Field(10, ge=1)
+    rate_register_email: int = Field(3, ge=1)
+    rate_questions_user: int = Field(20, ge=1)
+
     history_retention_days: int = Field(0, ge=0, le=36500)
     history_cleanup_interval_seconds: int = Field(3600, ge=60)
 

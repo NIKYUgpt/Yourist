@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app import __version__
 from app.core import health
 from app.core.config import get_settings
+from app.core.limits import RateLimiter
 from app.db.session import SessionLocal, engine
 from app.modules.ai.config import get_provider_settings
 from app.modules.ai.registry import build_registry
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO)
 
     app = FastAPI(title="Yourist API", version=__version__, lifespan=lifespan)
+    app.state.limiter = RateLimiter(settings)
     install_identity_handlers(app)
 
     async def deid_error(request, exc):
