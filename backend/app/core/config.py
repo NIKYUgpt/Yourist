@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     rate_login_email: int = Field(10, ge=1)
     rate_register_ip: int = Field(10, ge=1)
     rate_register_email: int = Field(3, ge=1)
+    rate_resend_ip: int = Field(10, ge=1)
+    rate_resend_email: int = Field(3, ge=1)
     rate_questions_user: int = Field(20, ge=1)
 
     history_retention_days: int = Field(0, ge=0, le=36500)

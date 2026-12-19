@@ -27,7 +27,7 @@ def _build_message(sender: str, to: str, subject: str, body: str) -> EmailMessag
 
 
 class ConsoleMailer:
-    """Пишет письма в лог и складывает в outbox. Для разработки и тестов."""
+    """Сохраняет письма только в памяти. Для разработки и тестов."""
 
     def __init__(self, sender: str = "Yourist <no-reply@localhost>") -> None:
         self.sender = sender
@@ -35,7 +35,7 @@ class ConsoleMailer:
 
     async def send(self, to: str, subject: str, body: str) -> None:
         self.outbox.append(_build_message(self.sender, to, subject, body))
-        logger.info("Письмо для %s: %s\n%s", to, subject, body)
+        logger.info("Письмо сохранено в локальном outbox")
 
 
 class SmtpMailer:

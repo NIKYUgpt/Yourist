@@ -421,7 +421,12 @@ docker compose up -d --build
 docker compose exec api python -m app.cli create-admin --email admin@example.com
 ```
 
-В dev-режиме письма не отправляются, а пишутся в лог: `docker compose logs api`.
+Укажите FRONTEND_URL без завершающего слеша, с адресом сервера, который отдаёт
+/verify-email и /client/. Для проверки почты настройте SMTP. В режиме console
+письма доступны только в памяти тестового почтового сервиса. В лог они не попадают.
+Новые ссылки передают токен во фрагменте #token. Для старых ссылок с query
+отключите запись параметров URL на внешних прокси. Повторная отправка письма
+ограничена RATE_RESEND_IP и RATE_RESEND_EMAIL за RATE_WINDOW_SECONDS.
 
 ## Разработка backend без Docker
 

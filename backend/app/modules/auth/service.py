@@ -94,7 +94,7 @@ async def send_verification(mailer: Mailer, user: User) -> None:
     token = create_token(
         user.id, VERIFY_EMAIL, timedelta(hours=settings.email_token_ttl_hours), email=user.email
     )
-    link = f"{settings.frontend_url}/verify-email?token={token}"
+    link = f"{settings.frontend_url}/verify-email#token={token}"
     body = (
         "Здравствуйте!\n\n"
         f"Чтобы подтвердить email в Yourist, перейдите по ссылке:\n{link}\n\n"
@@ -105,7 +105,7 @@ async def send_verification(mailer: Mailer, user: User) -> None:
         await mailer.send(user.email, "Подтверждение email — Yourist", body)
     except Exception:
         # регистрация не должна падать из-за почты: письмо можно запросить повторно
-        logger.exception("Не удалось отправить письмо подтверждения на %s", user.email)
+        logger.error("Не удалось отправить письмо подтверждения")
 
 
 async def verify_email(session: AsyncSession, token: str) -> User:

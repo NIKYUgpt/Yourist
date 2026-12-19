@@ -28,6 +28,10 @@ export class Api {
     return data;
   }
 
+  verifyEmail(token) {
+    return this.request('/auth/verify-email', { body: { token }, authorized: false });
+  }
+
   async login(email, password) {
     this.tokens = await this.request('/auth/login', { body: { email, password }, authorized: false });
   }
