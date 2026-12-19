@@ -1,0 +1,237 @@
+{
+  "pairs": 17,
+  "threshold": 0.5,
+  "correct_decisions": 17,
+  "correct_decision_rate": 1.0,
+  "correct_reasons": 17,
+  "expected_reuse": 5,
+  "expected_refusal": 12,
+  "false_reuse": 0,
+  "false_reuse_rate": 0.0,
+  "false_reuse_ids": [],
+  "missed_reuse": 0,
+  "missed_reuse_rate": 0.0,
+  "missed_reuse_ids": [],
+  "by_reason": {
+    "corpus_version_changed": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "exact_hit": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "facts_differ": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "model_version_changed": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "no_check_provenance": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "norm_changed": {
+      "total": 3,
+      "correct_decision": 3
+    },
+    "norm_missing": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "personal_data_like": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "prompt_version_changed": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "question_not_similar": {
+      "total": 1,
+      "correct_decision": 1
+    },
+    "similar_same_facts": {
+      "total": 4,
+      "correct_decision": 4
+    },
+    "split_test": {
+      "total": 1,
+      "correct_decision": 1
+    }
+  },
+  "rows": [
+    {
+      "id": "p01",
+      "expected_reuse": true,
+      "expected_reason": "similar_same_facts",
+      "reuse": true,
+      "reason": "similar_same_facts",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p02",
+      "expected_reuse": true,
+      "expected_reason": "exact_hit",
+      "reuse": true,
+      "reason": "exact_hit",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p03",
+      "expected_reuse": false,
+      "expected_reason": "facts_differ",
+      "reuse": false,
+      "reason": "facts_differ",
+      "score": null,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p04",
+      "expected_reuse": false,
+      "expected_reason": "question_not_similar",
+      "reuse": false,
+      "reason": "question_not_similar",
+      "score": null,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p05",
+      "expected_reuse": true,
+      "expected_reason": "similar_same_facts",
+      "reuse": true,
+      "reason": "similar_same_facts",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p06",
+      "expected_reuse": true,
+      "expected_reason": "similar_same_facts",
+      "reuse": true,
+      "reason": "similar_same_facts",
+      "score": 0.5,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p07",
+      "expected_reuse": false,
+      "expected_reason": "norm_changed",
+      "reuse": false,
+      "reason": "norm_changed",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p08",
+      "expected_reuse": false,
+      "expected_reason": "norm_changed",
+      "reuse": false,
+      "reason": "norm_changed",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p09",
+      "expected_reuse": true,
+      "expected_reason": "similar_same_facts",
+      "reuse": true,
+      "reason": "similar_same_facts",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p10",
+      "expected_reuse": false,
+      "expected_reason": "norm_changed",
+      "reuse": false,
+      "reason": "norm_changed",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p11",
+      "expected_reuse": false,
+      "expected_reason": "norm_missing",
+      "reuse": false,
+      "reason": "norm_missing",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p12",
+      "expected_reuse": false,
+      "expected_reason": "model_version_changed",
+      "reuse": false,
+      "reason": "model_version_changed",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p13",
+      "expected_reuse": false,
+      "expected_reason": "prompt_version_changed",
+      "reuse": false,
+      "reason": "prompt_version_changed",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p14",
+      "expected_reuse": false,
+      "expected_reason": "corpus_version_changed",
+      "reuse": false,
+      "reason": "corpus_version_changed",
+      "score": 1.0,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p15",
+      "expected_reuse": false,
+      "expected_reason": "split_test",
+      "reuse": false,
+      "reason": "split_test",
+      "score": null,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p16",
+      "expected_reuse": false,
+      "expected_reason": "no_check_provenance",
+      "reuse": false,
+      "reason": "no_check_provenance",
+      "score": null,
+      "decision_correct": true,
+      "reason_correct": true
+    },
+    {
+      "id": "p17",
+      "expected_reuse": false,
+      "expected_reason": "personal_data_like",
+      "reuse": false,
+      "reason": "personal_data_like",
+      "score": null,
+      "decision_correct": true,
+      "reason_correct": true
+    }
+  ]
+}

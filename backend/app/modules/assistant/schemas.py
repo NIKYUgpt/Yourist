@@ -5,10 +5,13 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from app.modules.assistant.models import QuestionSource, QuestionStatus
+from app.modules.deid.identity import PersonResolution
 
 
 class QuestionIn(BaseModel):
     text: str = Field(min_length=3, max_length=4000)
+    dialog_id: uuid.UUID | None = None
+    person_resolution: PersonResolution | None = None
     on: date | None = Field(
         None, alias="date", description="На какую дату отвечать; по умолчанию — сегодня (МСК)"
     )
@@ -23,6 +26,9 @@ class SourceOut(BaseModel):
     refs: list[list[list[str]]]
     text: str
     valid_from: date = Field(description="С какой даты действует редакция")
+    origin: str = "search"
+    offset: int = 0
+    next_offset: int | None = None
 
 
 class CitationOut(BaseModel):
@@ -55,6 +61,7 @@ class VerificationOut(BaseModel):
     model: str | None
     latency_ms: int | None
     error: str | None
+    missing_norms: list[dict[str, str]] = Field(default_factory=list)
 
 
 class AnswerOut(BaseModel):
@@ -75,6 +82,8 @@ class AnswerOut(BaseModel):
 
 class QuestionOut(BaseModel):
     id: uuid.UUID
+    dialog_id: uuid.UUID | None = None
+    turn_no: int | None = None
     created_at: datetime
     on_date: date
     source: QuestionSource = Field(description="text | voice | photo")
@@ -87,6 +96,8 @@ class QuestionOut(BaseModel):
 
 class QuestionBrief(BaseModel):
     id: uuid.UUID
+    dialog_id: uuid.UUID | None = None
+    turn_no: int | None = None
     created_at: datetime
     on_date: date
     source: QuestionSource

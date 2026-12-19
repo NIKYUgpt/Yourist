@@ -1,0 +1,26 @@
+:root { font-family: system-ui, sans-serif; color: #172d35; background: #eff4f3; line-height: 1.55; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 56px; }
+header { margin-bottom: 24px; }
+header p { margin-top: 0; color: #4c6368; }
+.brand { font-size: 2rem; font-weight: 750; letter-spacing: -.04em; color: #176255; }
+h1, h2 { font-size: 1.4rem; margin-top: 0; }
+section { background: white; border: 1px solid #d5e1de; border-radius: 12px; padding: 24px; margin: 20px 0; }
+label { display: block; font-weight: 600; margin-bottom: 16px; }
+input, textarea, select { display: block; width: 100%; min-width: 0; font: inherit; color: inherit; background: #fff; border: 1px solid #92aaa4; border-radius: 6px; padding: 10px 12px; margin-top: 6px; }
+textarea { resize: vertical; }
+input[type=date] { max-width: 240px; }
+button { font: inherit; font-weight: 600; cursor: pointer; background: #176255; color: white; border: 1px solid #176255; border-radius: 6px; padding: 10px 16px; margin: 0 8px 8px 0; max-width: 100%; white-space: normal; }
+button.secondary { background: #fff; color: #176255; }
+button:disabled, fieldset:disabled { opacity: .6; cursor: default; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #d4ac40; outline-offset: 3px; }
+pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f7f6; border-radius: 6px; padding: 16px; }
+li, #dialog-info { overflow-wrap: anywhere; }
+.notice, footer { color: #4c6368; font-size: .92rem; }
+#status { font-weight: 600; padding: 8px 0; }
+.mention { border-top: 1px solid #d5e1de; padding-top: 16px; }
+.mention p { margin: 0 0 8px; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@media (max-width: 520px) { main { padding: 20px 12px 32px; } section { padding: 18px 14px; } button { width: 100%; margin-right: 0; } }

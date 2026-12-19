@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Yourist — трудовое право</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+  <header><span class="brand">Yourist</span><p>Помощник по трудовому праву</p></header>
+  <p class="notice">Ответы требуют проверки. Уточнение участников помогает различать людей с одинаковыми именами.</p>
+  <section aria-labelledby="login-title" id="login-section">
+    <h1 id="login-title">Войти</h1>
+    <form id="login-form">
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Пароль<input id="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <button>Войти</button>
+    </form>
+    <p>Используйте существующую подтверждённую учётную запись.</p>
+  </section>
+  <div id="workspace" hidden>
+    <section aria-labelledby="dialog-title">
+      <h1 id="dialog-title">Диалог</h1>
+      <p id="dialog-info">Создайте новый диалог.</p>
+      <form id="dialog-form">
+        <label>Дата законодательства<input id="date" type="date"></label>
+        <button>Новый диалог</button>
+        <button id="logout" type="button" class="secondary">Выйти и очистить страницу</button>
+      </form>
+    </section>
+    <section aria-labelledby="question-title">
+      <h2 id="question-title">Ваш вопрос</h2>
+      <form id="question-form">
+        <fieldset id="question-fields" disabled>
+          <label>Способ ввода<select id="kind"><option value="text">Текст</option><option value="voice">Голосовой файл</option><option value="photo">Фото документа</option></select></label>
+          <label id="text-label">Текст вопроса<textarea id="question" rows="6" maxlength="4000" required minlength="3"></textarea></label>
+          <label id="file-label" hidden>Файл<input id="file" type="file"></label>
+          <p id="file-help" hidden></p>
+          <button>Отправить вопрос</button>
+          <button type="button" id="manual-start" class="secondary">Указать участников вручную</button>
+        </fieldset>
+      </form>
+    </section>
+    <section id="identity-section" hidden aria-labelledby="identity-title">
+      <h2 id="identity-title" tabindex="-1">Уточните участников</h2>
+      <p>Для одного человека выберите одинакового участника во всех строках. Для разных людей — разных. Выбор требуется для каждого упоминания.</p>
+      <p>Метки в тексте ниже предварительные. Только варианты «из диалога» относятся к ранее сохранённым участникам.</p>
+      <pre id="masked-preview"></pre>
+      <form id="identity-form">
+        <div id="mention-fields"></div>
+        <div id="manual-section" hidden>
+          <label>Дополнительное имя или местоимение (необязательно)<textarea id="original-preview" readonly rows="4"></textarea></label>
+          <p>В текстовом вопросе можно выделить пропущенное имя или местоимение и явно связать его с участником.</p>
+          <button type="button" id="add-mention" class="secondary">Добавить выделенное упоминание</button>
+          <div id="extra-fields"></div>
+        </div>
+        <button>Подтвердить и отправить исходный вопрос</button>
+      </form>
+    </section>
+    <div class="actions"><button id="refresh" hidden>Получить новое уточнение</button><button id="cancel" class="secondary" hidden>Отменить ожидание и изменить вопрос</button></div>
+    <section id="answer-section" hidden aria-labelledby="answer-title"><h2 id="answer-title" tabindex="-1">Ответ</h2><p id="answer-verdict"></p><pre id="answer-text"></pre><h3>Источники</h3><ol id="sources"></ol></section>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <footer>Исходный вопрос, файлы и данные входа хранятся в памяти этой страницы до очистки или закрытия. История на сервере обезличена.</footer>
+</main>
+</body>
+</html>

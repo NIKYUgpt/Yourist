@@ -28,13 +28,19 @@ SYSTEM = """Ты — Yourist, помощник по трудовому прав�
    основания в документе.
 7. Если вопрос не о трудовом праве, вежливо скажи, что отвечаешь только
    на вопросы трудового права.
-8. В конце одной фразой отметь, что это справочная информация, а не юридическая консультация."""
+8. В конце одной фразой отметь, что это справочная информация, а не юридическая консультация.
+9. Не придумывай роли участников и обстоятельства. Метка и порядок упоминания не означают,
+   что человек — работник или работодатель. Если роли не указаны, уточни их либо дай
+   условный ответ («если вы работник»), не назначая конкретному участнику неизвестную роль."""
 
 
 def source_title(hit: Hit) -> str:
     refs = [cite(hit.key, ref) for ref in hit.refs[:3]]
     where = ", ".join(refs) if refs else f"ст. {hit.key}"
-    return f"{hit.act}, {where} — {hit.heading}"
+    title = f"{hit.act}, {where} — {hit.heading}"
+    if hit.next_offset is not None:
+        title += " (начало статьи; продолжение не показано)"
+    return title
 
 
 # для вопросов к документу: маленькие модели без явного порядка рассуждения часто
@@ -48,17 +54,51 @@ DOCUMENT_STEPS = (
 )
 
 
-def build_messages(question: str, sources: list[Hit], on: date) -> list[dict[str, str]]:
+def issues_block(issues: list[tuple[str, list[int]]]) -> str:
+    """Проблемы из разбора вопроса — перечень того, что ответ не должен упустить.
+
+    Сам вопрос модель видит целиком: перечень дополняет его, а не заменяет.
+    """
+    lines = []
+    for n, (issue, numbers) in enumerate(issues, 1):
+        where = ", ".join(f"[{x}]" for x in numbers) if numbers else "не найдены"
+        lines.append(f"{n}. {issue} (источники: {where})")
+    return (
+        "\n\nВ вопросе несколько проблем. Ответь на каждую, ничего не пропуская:\n"
+        + "\n".join(lines)
+        + "\n\nСтруктура ответа: сначала общий вывод и что сделать в первую очередь — "
+        "с учётом сроков из источников; затем коротко по каждой проблеме по порядку."
+    )
+
+
+def build_messages(
+    question: str,
+    sources: list[Hit],
+    on: date,
+    issues: list[tuple[str, list[int]]] | None = None,
+    history: list[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
     blocks = [f"[{n}] {source_title(hit)}\n{hit.text}" for n, hit in enumerate(sources, 1)]
     user = (
         f"Источники (редакция на {on:%d.%m.%Y}):\n\n"
         + "\n\n".join(blocks)
         + f"\n\nВопрос: {question}"
     )
+    if issues:
+        user += issues_block(issues)
     if "Текст документа (распознан с фото)" in question:
         user += DOCUMENT_STEPS
+    system = SYSTEM.format(on=f"{on:%d.%m.%Y}")
+    if history:
+        system += (
+            "\nУчитывай предыдущие реплики, но последнее уточнение пользователя важнее. "
+            "Предыдущие ответы помощника не являются источниками права. "
+            "Номера [n] в старых ответах относятся к прежним источникам; "
+            "в новом ответе используй только источники из последнего сообщения."
+        )
     return [
-        {"role": "system", "content": SYSTEM.format(on=f"{on:%d.%m.%Y}")},
+        {"role": "system", "content": system},
+        *(history or []),
         {"role": "user", "content": user},
     ]
 

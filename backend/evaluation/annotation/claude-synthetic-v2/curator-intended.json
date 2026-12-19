@@ -1,0 +1,19 @@
+{
+  "N01/split_parts": "entailed",
+  "N02/remainder_days": "contradicted",
+  "N03/annual_cap": "contradicted",
+  "N03/daily_cap": "entailed",
+  "N04/night_premium": "entailed",
+  "N04/night_minimum": "undetermined",
+  "N05/internal_ok": "contradicted",
+  "N06/notice_term": "contradicted",
+  "N06/severance": "conditional",
+  "N07/pregnant_guard": "entailed",
+  "N08/liability_size": "conditional",
+  "N09/idle_pay": "conditional",
+  "N10/delay_comp": "undetermined",
+  "N11/explanation_required": "entailed",
+  "N11/appeal_term": "undetermined",
+  "N12/reason_needed": "entailed",
+  "N12/no_reason_effect": "conditional"
+}

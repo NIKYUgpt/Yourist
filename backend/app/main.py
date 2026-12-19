@@ -3,9 +3,12 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.core import health
@@ -16,7 +19,13 @@ from app.modules.ai.registry import build_registry
 from app.modules.ai.router import router as ai_router
 from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.router import router as auth_router
-from app.modules.deid.api import DeidClient, get_deid_settings
+from app.modules.deid.api import (
+    DeidClient,
+    DeidUnavailable,
+    get_deid_settings,
+    install_identity_handlers,
+)
+from app.modules.deid.sessions import SessionBusy, SessionExpired, SessionLimit
 from app.modules.search.router import router as search_router
 
 
@@ -35,6 +44,31 @@ def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO)
 
     app = FastAPI(title="Yourist API", version=__version__, lifespan=lifespan)
+    install_identity_handlers(app)
+
+    async def deid_error(request, exc):
+        code = (
+            503
+            if isinstance(exc, DeidUnavailable)
+            else 429
+            if isinstance(exc, SessionLimit)
+            else 409
+        )
+        reason = (
+            "deid_unavailable"
+            if isinstance(exc, DeidUnavailable)
+            else "session_limit"
+            if isinstance(exc, SessionLimit)
+            else "session_busy"
+            if isinstance(exc, SessionBusy)
+            else "session_expired"
+        )
+        return JSONResponse(
+            status_code=code, content={"detail": {"code": reason, "message": str(exc)}}
+        )
+
+    for exception in (DeidUnavailable, SessionBusy, SessionExpired, SessionLimit):
+        app.add_exception_handler(exception, deid_error)
     if settings.cors_origins:
         app.add_middleware(
             CORSMiddleware,
@@ -48,6 +82,9 @@ def create_app() -> FastAPI:
     app.include_router(ai_router, prefix="/api/v1")
     app.include_router(search_router, prefix="/api/v1")
     app.include_router(assistant_router, prefix="/api/v1")
+    client = Path(__file__).resolve().parents[2] / "client"
+    if client.is_dir():
+        app.mount("/client", StaticFiles(directory=client, html=True), name="client")
     return app
 
 
