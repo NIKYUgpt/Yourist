@@ -1,0 +1,13 @@
+{$DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 22MB
+    }
+    @corpus path /api/v1/corpus /api/v1/corpus/* /api/v1/search/index /api/v1/search/index/*
+    handle @corpus {
+        reverse_proxy corpus:8001
+    }
+    handle {
+        reverse_proxy api:8000
+    }
+}
