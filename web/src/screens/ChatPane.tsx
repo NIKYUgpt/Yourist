@@ -129,9 +129,15 @@ export function ChatPane({ dialog, onOpenMenu, onSwitchDialog, onDeleteDialog }:
   useEffect(() => {
     setSessionExpired(getSessionTtlStatus(dialog.expires_at).expired);
     setBannerError(null);
-    void loadDialogMessages(dialog.id).catch((err) => {
-      setBannerError(err instanceof Error ? err.message : 'Не удалось загрузить историю диалога');
+    let active = true;
+    void loadDialogMessages(dialog.id).catch(() => {
+      if (active) {
+        setBannerError('Не удалось загрузить историю. Проверьте сеть и откройте диалог снова.');
+      }
     });
+    return () => {
+      active = false;
+    };
   }, [dialog.expires_at, dialog.id, loadDialogMessages]);
 
   useEffect(() => {
