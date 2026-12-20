@@ -6,6 +6,7 @@ import time
 from collections import OrderedDict, deque
 from collections.abc import Callable
 from ipaddress import ip_address
+from typing import Literal
 
 from fastapi import HTTPException, Request
 
@@ -54,7 +55,9 @@ class RateLimiter:
             self.buckets.setdefault(key, deque()).append(now)
             self.buckets.move_to_end(key)
 
-    def auth(self, request: Request, email: str, *, register: bool) -> None:
+    def auth(
+        self, request: Request, email: str, *, action: Literal["login", "register", "resend"]
+    ) -> None:
         # Только ASGI client. Заголовки может разобрать Uvicorn для доверенного peer.
         try:
             ip = str(ip_address(request.client.host)) if request.client else "unknown"
@@ -62,11 +65,9 @@ class RateLimiter:
             ip = "unknown"
         digest = hashlib.sha256(email.lower().encode()).hexdigest()
         cfg = self.settings
-        action = "register" if register else "login"
-        self.check(
-            (f"{action}:ip:{ip}", cfg.rate_register_ip if register else cfg.rate_login_ip),
-            (
-                f"{action}:email:{digest}",
-                cfg.rate_register_email if register else cfg.rate_login_email,
-            ),
-        )
+        ip_limit, email_limit = {
+            "register": (cfg.rate_register_ip, cfg.rate_register_email),
+            "login": (cfg.rate_login_ip, cfg.rate_login_email),
+            "resend": (cfg.rate_resend_ip, cfg.rate_resend_email),
+        }[action]
+        self.check((f"{action}:ip:{ip}", ip_limit), (f"{action}:email:{digest}", email_limit))

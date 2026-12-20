@@ -18,6 +18,7 @@
       <label>Email<input id="email" type="email" autocomplete="username" required></label>
       <label>Пароль<input id="password" type="password" autocomplete="current-password" maxlength="128" required></label>
       <button>Войти</button>
+      <button id="resend" type="button" class="secondary">Отправить письмо ещё раз</button>
     </form>
     <p>Используйте существующую подтверждённую учётную запись.</p>
   </section>
@@ -30,6 +31,14 @@
         <button>Новый диалог</button>
         <button id="logout" type="button" class="secondary">Выйти и очистить страницу</button>
       </form>
+      <details id="delete-panel">
+        <summary>Удалить аккаунт</summary>
+        <p>Все ваши диалоги, вопросы и ответы будут удалены безвозвратно. Вы выйдете на всех устройствах.</p>
+        <form id="delete-form">
+          <label>Для подтверждения введите пароль<input id="delete-password" type="password" maxlength="128" autocomplete="current-password" required></label>
+          <button id="delete-account">Удалить аккаунт навсегда</button>
+        </form>
+      </details>
     </section>
     <section aria-labelledby="question-title">
       <h2 id="question-title">Ваш вопрос</h2>

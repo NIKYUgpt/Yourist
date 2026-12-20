@@ -1,4 +1,4 @@
-import { Api } from './api.mjs';
+import { Api, userMessage } from './api.mjs';
 import { QuestionFlow, codePointSlice } from './identity.mjs';
 
 const $ = id => document.getElementById(id);
@@ -12,6 +12,8 @@ let extraBindings = [];
 function setStatus(text) { $('status').textContent = text; }
 
 function clearSensitive() {
+  $('delete-form').reset();
+  $('delete-panel').open = false;
   flow.dialog = null;
   flow.reset();
   flow.notify();
@@ -158,8 +160,8 @@ $('login-form').addEventListener('submit', async event => {
     clearSensitive();
     render();
     setStatus('Вы вошли. Создайте диалог.');
-  } catch {
-    setStatus('Не удалось войти. Проверьте email, пароль, подтверждение адреса и доступность сервиса.');
+  } catch (error) {
+    setStatus(userMessage(error, 'login'));
   } finally {
     $('password').value = '';
     accountBusy = false;
@@ -172,6 +174,48 @@ function renderWorkspaceControls() {
   $('dialog-form').querySelectorAll('button').forEach(button => { button.disabled = flow.state === 'sending' || accountBusy; });
   $('date').disabled = flow.state === 'sending' || accountBusy;
 }
+
+$('resend').addEventListener('click', async () => {
+  if (accountBusy || !$('email').reportValidity()) return;
+  accountBusy = true;
+  $('resend').disabled = true;
+  try {
+    await api.resend($('email').value.trim());
+    setStatus('Если адрес зарегистрирован и ещё не подтверждён, письмо отправлено. Проверьте папку «Спам».');
+  } catch (error) {
+    setStatus(userMessage(error));
+  } finally {
+    accountBusy = false;
+    $('resend').disabled = false;
+  }
+});
+
+$('delete-panel').addEventListener('toggle', () => {
+  if (!$('delete-panel').open) $('delete-form').reset();
+});
+
+$('delete-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (accountBusy || flow.state === 'sending' || !api.tokens) return;
+  accountBusy = true;
+  $('delete-account').disabled = true;
+  render();
+  try {
+    await api.removeAccount($('delete-password').value);
+    clearSensitive();
+    setStatus('Аккаунт и история удалены.');
+  } catch (error) {
+    if (error.status === 401) { api.tokens = null; clearSensitive(); }
+    setStatus(userMessage(error, 'delete'));
+  } finally {
+    $('delete-form').reset();
+    $('delete-account').disabled = false;
+    accountBusy = false;
+    renderWorkspaceControls();
+    if (!api.tokens) { $('workspace').hidden = true; $('login-section').hidden = false; }
+    else $('question-fields').disabled = !flow.dialog || ['identity', 'stale', 'busy'].includes(flow.state);
+  }
+});
 
 $('logout').addEventListener('click', async () => {
   if (accountBusy || flow.state === 'sending') return;
@@ -195,7 +239,7 @@ $('dialog-form').addEventListener('submit', async event => {
     setStatus('Новый диалог готов. Предыдущие привязки очищены.');
   } catch (error) {
     if (error.status === 401) { api.tokens = null; clearSensitive(); render(); }
-    setStatus('Не удалось создать диалог. Проверьте вход и доступность сервиса.');
+    setStatus(userMessage(error));
   } finally {
     accountBusy = false;
     $('question-fields').disabled = !flow.dialog || flow.state === 'sending' || ['identity', 'stale', 'busy'].includes(flow.state);

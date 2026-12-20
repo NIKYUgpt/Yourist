@@ -6,9 +6,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import __version__
@@ -98,6 +98,16 @@ def create_app() -> FastAPI:
     app.include_router(assistant_router, prefix="/api/v1")
     client = Path(__file__).resolve().parents[2] / "client"
     if client.is_dir():
+
+        @app.get("/verify-email", include_in_schema=False)
+        async def verify_page(request: Request):
+            # Старые письма содержат query. Не оставляем его в access log Uvicorn.
+            request.scope["query_string"] = b""
+            return FileResponse(
+                client / "verify.html",
+                headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},
+            )
+
         app.mount("/client", StaticFiles(directory=client, html=True), name="client")
     return app
 

@@ -28,7 +28,7 @@ users_router = APIRouter(prefix="/users", tags=["users"])
 
 @auth_router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 async def register(data: RegisterIn, session: SessionDep, mailer: MailerDep, request: Request):
-    request.app.state.limiter.auth(request, data.email, register=True)
+    request.app.state.limiter.auth(request, data.email, action="register")
     return await service.register(session, mailer, data)
 
 
@@ -40,7 +40,10 @@ async def verify_email(data: EmailTokenIn, session: SessionDep):
 @auth_router.post(
     "/resend-verification", response_model=MessageOut, status_code=status.HTTP_202_ACCEPTED
 )
-async def resend_verification(data: EmailIn, session: SessionDep, mailer: MailerDep):
+async def resend_verification(
+    data: EmailIn, session: SessionDep, mailer: MailerDep, request: Request
+):
+    request.app.state.limiter.auth(request, data.email, action="resend")
     await service.resend_verification(session, mailer, data.email)
     # одинаковый ответ независимо от того, есть ли такой пользователь
     return MessageOut(detail="Если адрес зарегистрирован и не подтверждён, письмо отправлено")
@@ -48,7 +51,7 @@ async def resend_verification(data: EmailIn, session: SessionDep, mailer: Mailer
 
 @auth_router.post("/login", response_model=TokenPair)
 async def login(data: LoginIn, session: SessionDep, request: Request):
-    request.app.state.limiter.auth(request, data.email, register=False)
+    request.app.state.limiter.auth(request, data.email, action="login")
     user = await service.authenticate(session, data.email, data.password)
     return await service.issue_tokens(session, user)
 
