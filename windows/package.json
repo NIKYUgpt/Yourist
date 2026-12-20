@@ -1,0 +1,33 @@
+{
+  "name": "yourist-windows",
+  "version": "1.0.0",
+  "description": "Настольное приложение правового ИИ-ассистента Yourist для Windows",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev:renderer": "vite",
+    "build:renderer": "tsc --noEmit && vite build",
+    "build:electron": "tsc -p tsconfig.electron.json && node -e \"const fs=require('fs'); for (const f of ['main','preload']) { if (fs.existsSync('dist-electron/'+f+'.js')) fs.renameSync('dist-electron/'+f+'.js','dist-electron/'+f+'.cjs'); }\"",
+    "build": "npm run build:renderer && npm run build:electron",
+    "start": "npm run build && electron .",
+    "pack:win": "npm run build && electron-builder --win --x64",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "node --test tests/*.test.mts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12",
+    "typescript": "~5.8.3",
+    "vite": "^6.3.5"
+  }
+}
