@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Users, X } from 'lucide-react';
 import type {
+  IdentityGroup,
   IdentityRequiredDetail,
   PendingQuestionPayload,
   PersonBinding,
@@ -25,6 +26,50 @@ const MENTION_COLORS = [
   { bg: '#f5e8f9', border: '#9e61b8', text: '#4f2462' },
 ];
 
+// Уникальный префикс на каждый новый вопрос; при повторе того же pendingPayload (напр. 422) — сохраняется
+const questionIds = new WeakMap<PendingQuestionPayload, string>();
+let serial = 0;
+
+export function getQuestionPrefix(payload: PendingQuestionPayload | null): string {
+  if (!payload) return 'empty';
+  if (!questionIds.has(payload)) {
+    questionIds.set(payload, `${Date.now().toString(36)}_${(++serial).toString(36)}`);
+  }
+  return questionIds.get(payload)!;
+}
+
+export function makePersonId(prefix: string, groupIndex: number, mentionIndex: number): string {
+  return `person_${prefix}_${groupIndex}_${mentionIndex}`;
+}
+
+export function buildGroupBindings(
+  groups: IdentityGroup[],
+  modeByGroup: Record<number, 'same' | 'different'>,
+  chosenCandidateByGroup: Record<number, string>,
+  prefix: string,
+): PersonBinding[] {
+  const bindings: PersonBinding[] = [];
+  groups.forEach((group, gIdx) => {
+    const mode = modeByGroup[gIdx] || 'different';
+    if (mode === 'same') {
+      const target =
+        chosenCandidateByGroup[gIdx] || group.candidates?.[0] || makePersonId(prefix, gIdx, 0);
+      group.mentions.forEach((m) => {
+        bindings.push({ start: m.start, end: m.end, participant: target });
+      });
+    } else {
+      group.mentions.forEach((m, mIdx) => {
+        bindings.push({
+          start: m.start,
+          end: m.end,
+          participant: makePersonId(prefix, gIdx, mIdx),
+        });
+      });
+    }
+  });
+  return bindings;
+}
+
 export function IdentityModal({
   visible,
   detail,
@@ -35,15 +80,23 @@ export function IdentityModal({
   onCancel,
 }: IdentityModalProps) {
   const [modeByGroup, setModeByGroup] = useState<Record<number, 'same' | 'different'>>({});
+  const [chosenCandidateByGroup, setChosenCandidateByGroup] = useState<Record<number, string>>({});
+
+  const prefix = getQuestionPrefix(pendingPayload);
 
   useEffect(() => {
     if (!detail) return;
-    const init: Record<number, 'same' | 'different'> = {};
-    detail.groups.forEach((_, idx) => {
-      init[idx] = 'different';
+    const initModes: Record<number, 'same' | 'different'> = {};
+    const initCandidates: Record<number, string> = {};
+    detail.groups.forEach((g, idx) => {
+      initModes[idx] = 'different';
+      if (g.candidates && g.candidates.length > 0) {
+        initCandidates[idx] = g.candidates[0];
+      }
     });
-    setModeByGroup(init);
-  }, [detail]);
+    setModeByGroup(initModes);
+    setChosenCandidateByGroup(initCandidates);
+  }, [detail, prefix]);
 
   useEffect(() => {
     if (!visible) return;
@@ -79,21 +132,7 @@ export function IdentityModal({
   if (!visible || !detail) return null;
 
   const handleConfirm = () => {
-    const bindings: PersonBinding[] = [];
-    let nextId = 1;
-    detail.groups.forEach((group, gIdx) => {
-      const mode = modeByGroup[gIdx] || 'different';
-      if (mode === 'same') {
-        const pid = `p${nextId++}`;
-        group.mentions.forEach((m) => {
-          bindings.push({ start: m.start, end: m.end, participant: pid });
-        });
-      } else {
-        group.mentions.forEach((m) => {
-          bindings.push({ start: m.start, end: m.end, participant: `p${nextId++}` });
-        });
-      }
-    });
+    const bindings = buildGroupBindings(detail.groups, modeByGroup, chosenCandidateByGroup, prefix);
     onConfirm({ text_sha256: detail.text_sha256, bindings });
   };
 
@@ -139,6 +178,8 @@ export function IdentityModal({
 
           {detail.groups.map((group, gIdx) => {
             const current = modeByGroup[gIdx] || 'different';
+            const candidates = group.candidates || [];
+            const chosen = chosenCandidateByGroup[gIdx] || candidates[0];
             return (
               <div key={gIdx} className="mention-group">
                 <div style={{ fontSize: 13, fontWeight: 600 }}>
@@ -163,6 +204,23 @@ export function IdentityModal({
                     Разные люди
                   </button>
                 </div>
+                {current === 'same' && candidates.length > 0 ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {candidates.map((cand, cIdx) => (
+                      <button
+                        key={cand}
+                        type="button"
+                        className={`mode-chip ${chosen === cand ? 'active' : ''}`}
+                        style={{ flex: 'none', padding: '5px 10px', fontSize: 12 }}
+                        onClick={() =>
+                          setChosenCandidateByGroup((prev) => ({ ...prev, [gIdx]: cand }))
+                        }
+                      >
+                        {cand} (уже в диалоге #{cIdx + 1})
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             );
           })}

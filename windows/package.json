@@ -25,8 +25,8 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
-    "electron": "^35.2.0",
-    "electron-builder": "^26.0.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"
   }

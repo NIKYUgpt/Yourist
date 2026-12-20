@@ -149,16 +149,10 @@ export interface IdentityMention {
   placeholder: string;
 }
 
-export interface IdentityCandidate {
-  placeholder: string;
-  label?: string;
-  sample?: string;
-}
-
 export interface IdentityGroup {
   reason?: 'repeated_name' | 'name_variant' | 'explicit_alias' | string;
   mentions: IdentityMention[];
-  candidates?: IdentityCandidate[];
+  candidates?: string[];
 }
 
 export interface IdentityRequiredDetail {

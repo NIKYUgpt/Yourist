@@ -1,6 +1,83 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, safeStorage, shell } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+
+const APP_SCHEME = 'app';
+const APP_HOST = 'yourist';
+const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
+
+// Регистрируем привилегированную схему до app.whenReady(), чтобы window.location.origin
+// был app://yourist (вместо Origin: null при file://) для корректной работы CORS_ORIGINS.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_SCHEME,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+]);
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.cjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+function registerAppProtocol(): void {
+  const distDir = path.resolve(__dirname, '../dist');
+
+  protocol.handle(APP_SCHEME, async (request) => {
+    const reqUrl = new URL(request.url);
+    if (reqUrl.hostname !== APP_HOST) {
+      return new Response('Not Found', { status: 404 });
+    }
+
+    const decodedPath = decodeURIComponent(reqUrl.pathname || '/');
+    const relPath = decodedPath.replace(/^\/+/, '') || 'index.html';
+    let filePath = path.resolve(distDir, relPath);
+
+    // Защита от path traversal за пределы dist/
+    if (filePath !== distDir && !filePath.startsWith(distDir + path.sep)) {
+      return new Response('Forbidden', { status: 403 });
+    }
+
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (!path.extname(relPath)) {
+        filePath = path.join(distDir, 'index.html');
+      } else {
+        return new Response('Not Found', { status: 404 });
+      }
+    }
+
+    try {
+      const content = await fs.promises.readFile(filePath);
+      const ext = path.extname(filePath).toLowerCase();
+      return new Response(new Uint8Array(content), {
+        status: 200,
+        headers: {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        },
+      });
+    } catch {
+      return new Response('Internal Server Error', { status: 500 });
+    }
+  });
+}
 
 const TOKEN_FILE = () => path.join(app.getPath('userData'), 'session.bin');
 
@@ -79,7 +156,7 @@ function createWindow(): BrowserWindow {
   if (devUrl) {
     void win.loadURL(devUrl);
   } else {
-    void win.loadFile(path.join(__dirname, '../dist/index.html'));
+    void win.loadURL(`${APP_ORIGIN}/index.html`);
   }
 
   return win;
@@ -97,6 +174,7 @@ ipcMain.handle('app:info', () => {
   return {
     platform: process.platform,
     version: app.getVersion(),
+    origin: APP_ORIGIN,
     dpapiAvailable: safeStorage.isEncryptionAvailable(),
   };
 });
@@ -119,6 +197,7 @@ ipcMain.handle('shell:openExternal', async (_event, url: string) => {
 });
 
 app.whenReady().then(() => {
+  registerAppProtocol();
   createWindow();
 
   app.on('activate', () => {
