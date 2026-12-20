@@ -6,6 +6,7 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import random
 import statistics
@@ -19,7 +20,7 @@ import httpx
 from pydantic import Field
 
 from app.evaluation.answer_benchmark import Answer, Citation, answer_messages, question_data
-from app.evaluation.answer_dataset import Answerability, Dataset, Decision, Strict, write_json
+from app.evaluation.answer_dataset import Answerability, Case, Decision, Strict, write_json
 from app.evaluation.decision_summary import articles_found, issue_decisions
 from app.modules.ai.config import ProviderSettings
 from app.modules.ai.providers.base import ProviderError
@@ -28,6 +29,8 @@ from app.modules.ai.registry import build_registry
 # Облачные DeepSeek и Qwen тратят часть лимита на скрытое рассуждение: при 3000 токенах
 # четверть ответов обрывалась. Локальным хватает меньшего, иначе не помещается контекст.
 MAX_TOKENS = {"ollama": 3000, "yandex": 8000}
+# YandexGPT не рассуждает скрыто, а при зацикливании набивает ответ до предела.
+MODEL_MAX_TOKENS = {"yandexgpt-5.1": 3000}
 
 # Модели путали английские метки: писали «утверждение верно» и ставили contradicted.
 VERDICTS = {
@@ -212,6 +215,7 @@ def parse(kind: str, text: str, case) -> dict:
 async def call(registry, ledger, spec: str, messages, schema, seed: int, row: dict) -> str:
     provider_name, model = spec.split(":", 1)
     provider = registry.get(provider_name)
+    max_tokens = MODEL_MAX_TOKENS.get(model, MAX_TOKENS.get(provider_name, 0))
     if provider_name == "ollama":
         options: dict[str, Any] = {"format": schema, "seed": seed}
         if model.startswith("qwen3"):
@@ -225,7 +229,7 @@ async def call(registry, ledger, spec: str, messages, schema, seed: int, row: di
                 "json_schema": {"name": "answer", "schema": schema},
             }
         }
-        reserved = ledger.reserve(model, messages, MAX_TOKENS[provider_name])
+        reserved = ledger.reserve(model, messages, max_tokens)
     else:
         raise ValueError(f"провайдер {provider_name} не разрешён")
     started, cost, result = time.perf_counter(), None, None
@@ -234,7 +238,7 @@ async def call(registry, ledger, spec: str, messages, schema, seed: int, row: di
             model,
             messages,
             temperature=0.1,
-            max_tokens=MAX_TOKENS[provider_name],
+            max_tokens=max_tokens,
             json_mode=True,
             options=options,
         )
@@ -265,7 +269,19 @@ async def call(registry, ledger, spec: str, messages, schema, seed: int, row: di
     return result.text
 
 
-async def solve(registry, ledger, spec, kind, case, sources, seed, repeat) -> dict:
+async def ask(registry, ledger, spec, messages, schema, seed, row, base, case, retries):
+    """Один и тот же запрос ещё раз, если ответ оборван или не читается."""
+    for attempt in range(retries + 1):
+        try:
+            text = await call(registry, ledger, spec, messages, schema, seed + 1000 * attempt, row)
+            return text, parse(base, text, case)
+        except (ValueError, KeyError, TypeError) as exc:
+            if attempt == retries:
+                raise
+            row.setdefault("retried", []).append(f"{type(exc).__name__}: {exc}"[:300])
+
+
+async def solve(registry, ledger, spec, kind, case, sources, seed, repeat, retries=0) -> dict:
     row = {
         "case": case.id,
         "variant": f"{spec}|{kind}",
@@ -278,8 +294,9 @@ async def solve(registry, ledger, spec, kind, case, sources, seed, repeat) -> di
     schema = schema_for(base, case)
     messages = messages_for(base, case, sources)
     try:
-        text = await call(registry, ledger, spec, messages, schema, seed, row)
-        row["answer"] = parse(base, text, case)
+        text, row["answer"] = await ask(
+            registry, ledger, spec, messages, schema, seed, row, base, case, retries
+        )
         if kind == "new+check":
             row["initial_answer"] = row.pop("answer")
             messages = [
@@ -287,8 +304,9 @@ async def solve(registry, ledger, spec, kind, case, sources, seed, repeat) -> di
                 {"role": "assistant", "content": text},
                 {"role": "user", "content": CHECK_REQUEST},
             ]
-            text = await call(registry, ledger, spec, messages, schema, seed, row)
-            row["answer"] = parse(base, text, case)
+            _, row["answer"] = await ask(
+                registry, ledger, spec, messages, schema, seed, row, base, case, retries
+            )
         row["status"] = "ok"
     except BudgetExceeded:
         raise
@@ -329,12 +347,24 @@ def summarize(rows: list[dict], reference: dict[str, list[dict]]) -> dict[str, d
             "mean_correct": round(statistics.mean(v[0] for v in per_repeat.values()), 2),
             "refuted": refuted,
             "articles": articles,
+            "retried": sum(len(r.get("retried", [])) for r in own),
             "failures": sum(r["status"] != "ok" for r in own),
             "median_seconds": round(statistics.median(times), 1) if times else None,
             "cost_rub": round(sum(c["cost_rub"] for r in own for c in r["calls"]), 2),
             "confusion": dict(confusion.most_common()),
         }
     return result
+
+
+def load_cases(path: Path) -> list[Case]:
+    """Читает случаи по одному: Dataset требует для split=test разметку людей, а её нет.
+
+    Отсутствие проверки человеком отмечается в отчёте полем human_legal_review.
+    """
+    cases = [Case.model_validate(c) for c in json.loads(path.read_text("utf-8"))["cases"]]
+    if len({c.id for c in cases}) != len(cases):
+        raise ValueError("повторяются номера случаев")
+    return cases
 
 
 def load_reference(path: Path) -> dict[str, list[dict]]:
@@ -348,8 +378,7 @@ def load_sources(path: Path, variant: str) -> dict[str, list[dict]]:
 
 
 async def run(args) -> dict:
-    dataset = Dataset.model_validate_json(args.dataset.read_bytes())
-    cases = [c for c in dataset.cases if not args.cases or c.id in args.cases]
+    cases = [c for c in load_cases(args.dataset) if not args.cases or c.id in args.cases]
     reference = load_reference(args.reference)
     sources = load_sources(args.sources, args.sources_variant)
     missing = {c.id for c in cases} - (reference.keys() & sources.keys())
@@ -366,12 +395,16 @@ async def run(args) -> dict:
     report: dict[str, Any] = {
         "started_at": datetime.now(UTC).isoformat(),
         "status": "running",
+        "human_legal_review": False,
+        "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest(),
+        "reference_sha256": hashlib.sha256(args.reference.read_bytes()).hexdigest(),
         "seed": args.seed,
         "temperature": 0.1,
         "num_ctx": args.num_ctx,
         "models": args.models,
         "prompts": args.prompts,
         "repeats": args.repeats,
+        "retries": args.retries,
         "rows": [],
     }
     # Модели по очереди, чтобы на 8 ГБ видеопамяти не перезагружать их на каждом вопросе.
@@ -392,6 +425,7 @@ async def run(args) -> dict:
                         sources[case.id],
                         args.seed + repeat,
                         repeat,
+                        args.retries,
                     )
                 report["rows"].append(row)
                 write_json(args.out / "results.json", report)
@@ -421,6 +455,7 @@ def main() -> None:
     parser.add_argument("--prompts", nargs="+", choices=PROMPTS, default=["old", "new"])
     parser.add_argument("--cases", nargs="+")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--retries", type=int, choices=(0, 1), default=0)
     parser.add_argument("--seed", type=int, default=20261220)
     parser.add_argument("--num-ctx", type=int, default=12288)
     parser.add_argument("--concurrency", type=int, default=3)

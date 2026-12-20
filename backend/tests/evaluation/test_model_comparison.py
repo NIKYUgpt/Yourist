@@ -96,3 +96,26 @@ def test_russian_verdict_is_mapped_to_the_reference_label():
     issue["decision"] = "наверное"
     with pytest.raises(KeyError):
         mc.parse("new", json.dumps(body), item)
+
+
+@pytest.mark.parametrize(("retries", "status"), [(0, "failed"), (1, "ok")])
+async def test_broken_answer_is_retried_once(tmp_path, retries, status):
+    from app.modules.ai.providers.base import ChatResult
+
+    item = case(1)
+    issue = {"id": item.issues[0].id, "decision": "утверждение верно", "conditions": []}
+    issue.update(dict.fromkeys(("rule", "result", "claim", "missing", "explanation"), "т"))
+    good = {"issues": [issue], "citations": [], "answerability": "answerable", "answer": "о"}
+    replies = ["{", json.dumps(good)]
+
+    class Fake:
+        def get(self, name):
+            return self
+
+        async def chat(self, model, messages, **kwargs):
+            return ChatResult(replies.pop(0), "ollama", model, 1, finish_reason="stop")
+
+    ledger = mc.Ledger(tmp_path / "l.json", 1)
+    row = await mc.solve(Fake(), ledger, "ollama:m", "new", item, [], 1, 0, retries)
+    assert row["status"] == status
+    assert len(row["calls"]) == retries + 1
