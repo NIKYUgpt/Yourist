@@ -25,24 +25,34 @@ from app.modules.ai.config import ProviderSettings
 from app.modules.ai.providers.base import ProviderError
 from app.modules.ai.registry import build_registry
 
-MAX_TOKENS = 3000
+# Облачные DeepSeek и Qwen тратят часть лимита на скрытое рассуждение: при 3000 токенах
+# четверть ответов обрывалась. Локальным хватает меньшего, иначе не помещается контекст.
+MAX_TOKENS = {"ollama": 3000, "yandex": 8000}
+
+# Модели путали английские метки: писали «утверждение верно» и ставили contradicted.
+VERDICTS = {
+    "утверждение верно": "entailed",
+    "утверждение неверно": "contradicted",
+    "зависит от факта": "conditional",
+    "определить нельзя": "undetermined",
+}
 
 # Рубли за 1000 токенов (вход, выход), прайс Yandex AI Studio на 19.12.2026.
 # Модели без цены не запускаются: незамеченный расход хуже отказа.
 PRICES = {
     "yandexgpt-5.1": (0.8, 0.8),
-    "deepseek-v4-flash": (0.3, 0.5),
+    "deepseek-v4.1-flash": (0.3, 0.5),
     "qwen4-35b-a3b": (0.1, 0.3),
 }
 
-DEFINITIONS = """- contradicted: норма говорит другое. Другой срок, размер или порядок, запрет
-  вместо разрешения, или утверждение отнимает право, которое норма даёт. Достаточно, чтобы
+DEFINITIONS = """- «утверждение неверно»: норма говорит другое. Другой срок, размер или порядок,
+  запрет вместо разрешения, или утверждение отнимает право, которое норма даёт. Достаточно, чтобы
   неверной была существенная часть утверждения.
-- entailed: норма и названные факты подтверждают утверждение как написано. Условие, которое
-  уже названо в самом утверждении или в фактах, не делает ответ условным.
-- conditional: по норме исход зависит от факта, который в вопросе не назван, и по норме
+- «утверждение верно»: норма и названные факты подтверждают утверждение как написано.
+  Условие, которое уже названо в самом утверждении или в фактах, не делает ответ условным.
+- «зависит от факта»: по норме исход зависит от факта, который в вопросе не назван, и по норме
   можно сказать, каким будет исход в каждом случае.
-- undetermined: нужны число, факт или другой акт, которых нет ни в вопросе, ни в sources,
+- «определить нельзя»: нужны число, факт или другой акт, которых нет ни в вопросе, ни в sources,
   и по самим нормам исход назвать нельзя."""
 
 NEW_SYSTEM = f"""Ты проверяешь утверждения по трудовому праву РФ на указанную дату.
@@ -54,30 +64,42 @@ NEW_SYSTEM = f"""Ты проверяешь утверждения по труд�
 Для каждого issue заполни поля по порядку:
 1. rule: что прямо говорит норма. Кто, что, при каком условии, какой срок или размер.
    Укажи статью и часть.
-2. missing: какой факт, от которого по этой норме зависит исход, в вопросе не назван
-   или прямо назван неизвестным. Если таких фактов нет, напиши «нет».
-3. explanation: примени норму к фактам и сравни результат с proposition.
-4. decision: вид ответа, который следует из explanation:
+2. result: примени норму к фактам. Что получается по закону в этой ситуации.
+3. claim: повтори proposition дословно.
+4. missing: какой факт, от которого по этой норме зависит, верно ли claim, в вопросе
+   не назван или прямо назван неизвестным. Если таких фактов нет, напиши «нет».
+5. explanation: сравни result и claim. Совпадают ли они и почему.
+6. decision: вид ответа, который следует из explanation:
 {DEFINITIONS}
-5. conditions: только для conditional. Исход в каждом случае.
+7. conditions: только для «зависит от факта». Исход в каждом случае. Иначе пустой список.
 
-Проверь себя. Если missing «нет», ответы conditional и undetermined не подходят.
+Не путай нарушение закона с неверным утверждением. Если proposition говорит, что кто-то
+нарушил предел или порядок, и по фактам это так, утверждение верно.
+
+Проверь себя. Если missing «нет», подходят только «верно» и «неверно».
+Если missing назван, подходят только «зависит от факта» и «определить нельзя»:
+факт нельзя угадывать.
 Если у нормы есть исключение, на которое в фактах ничто не указывает, это не условие.
-Если explanation говорит, что утверждение неверно, decision должен быть contradicted.
+decision должен совпадать с тем, что сказано в explanation.
 
 Примеры на правилах библиотеки (к задаче не относятся):
 Правило: книгу выдают на 14 дней, читатель с билетом вправе продлить срок один раз.
-- «Книгу можно держать 30 дней без продления»: правило даёт 14 дней → contradicted.
-- «Читатель с билетом может продлить срок один раз»: правило так и говорит → entailed.
+- «Книгу можно держать 30 дней без продления»: правило даёт 14 дней → «утверждение неверно».
+- «Читатель с билетом может продлить срок один раз»: правило так и говорит
+  → «утверждение верно».
 Правило: за утрату книги взрослый платит полную цену, ребёнок не платит.
 - «Читатель заплатит полную цену», возраст не назван: взрослый платит, ребёнок нет
-  → conditional.
+  → «зависит от факта».
+- «Библиотека нарушила правило, взяв с ребёнка плату»: ребёнок не платит, правило нарушено,
+  утверждение это и говорит → «утверждение верно».
 Правило: пеня равна проценту от цены книги по тарифу города.
-- «Пеня составит 50 рублей», цена и тариф не названы → undetermined.
+- «Пеня составит 50 рублей», цена и тариф не названы → «определить нельзя».
 
 Ответь по-русски. Верни только JSON:
-{{"issues":[{{"id":"ID из вопроса","rule":"...","missing":"...","explanation":"...",
-"decision":"contradicted|entailed|conditional|undetermined","conditions":["..."]}}],
+{{"issues":[{{"id":"ID из вопроса","rule":"...","result":"...","claim":"...",
+"missing":"...","explanation":"...",
+"decision":"утверждение верно|утверждение неверно|зависит от факта|определить нельзя",
+"conditions":["..."]}}],
 "citations":[{{"act":"идентификатор акта","article":"номер","part":null,"point":null}}],
 "answerability":"answerable|missing_facts|missing_authority|out_of_scope|contested",
 "answer":"связный ответ, согласованный с выводами"}}.
@@ -98,6 +120,8 @@ class ReasonedIssue(Strict):
 
     id: str
     rule: str
+    result: str
+    claim: str
     missing: str
     explanation: str
     decision: Decision
@@ -158,6 +182,8 @@ def schema_for(kind: str, case) -> dict[str, Any]:
     schema["properties"]["issues"].update(minItems=len(ids), maxItems=len(ids))
     name = "AnswerIssue" if kind == "old" else "ReasonedIssue"
     schema["$defs"][name]["properties"]["id"]["enum"] = ids
+    if kind != "old":
+        schema["$defs"][name]["properties"]["decision"]["enum"] = list(VERDICTS)
     return schema
 
 
@@ -173,7 +199,11 @@ def parse(kind: str, text: str, case) -> dict:
     text = text.strip()
     if text.startswith("```"):
         text = text.split("\n", 1)[-1].rsplit("```", 1)[0]
-    answer = model.model_validate_json(text)
+    data = json.loads(text)
+    if kind != "old":
+        for issue in data["issues"]:
+            issue["decision"] = VERDICTS[issue["decision"].strip(" .«»").lower()]
+    answer = model.model_validate(data)
     if sorted(i.id for i in answer.issues) != sorted(i.id for i in case.issues):
         raise ValueError("ответ покрывает не те вопросы")
     return answer.model_dump(mode="json")
@@ -195,7 +225,7 @@ async def call(registry, ledger, spec: str, messages, schema, seed: int, row: di
                 "json_schema": {"name": "answer", "schema": schema},
             }
         }
-        reserved = ledger.reserve(model, messages, MAX_TOKENS)
+        reserved = ledger.reserve(model, messages, MAX_TOKENS[provider_name])
     else:
         raise ValueError(f"провайдер {provider_name} не разрешён")
     started, cost, result = time.perf_counter(), None, None
@@ -204,7 +234,7 @@ async def call(registry, ledger, spec: str, messages, schema, seed: int, row: di
             model,
             messages,
             temperature=0.1,
-            max_tokens=MAX_TOKENS,
+            max_tokens=MAX_TOKENS[provider_name],
             json_mode=True,
             options=options,
         )
@@ -262,7 +292,7 @@ async def solve(registry, ledger, spec, kind, case, sources, seed, repeat) -> di
         row["status"] = "ok"
     except BudgetExceeded:
         raise
-    except (ProviderError, ValueError, httpx.HTTPError) as exc:
+    except (ProviderError, ValueError, KeyError, TypeError, httpx.HTTPError) as exc:
         row["error"] = f"{type(exc).__name__}: {exc}"[:500]
     row["elapsed_ms"] = round((time.perf_counter() - started) * 1000)
     return row

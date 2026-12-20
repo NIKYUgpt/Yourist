@@ -99,7 +99,7 @@ DEFAULT_CONFIG = AIConfig(
         # проверка ловила больше подменённых фактов, чем самопроверка (93% против 79%)
         Task.VERIFY: TaskProfile(
             local=ModelRef(provider="ollama", model="qwen3:8b", options={"think": False}),
-            api=ModelRef(provider="yandex", model="deepseek-v4-flash"),
+            api=ModelRef(provider="yandex", model="deepseek-v4.1-flash"),
         ),
         Task.DEID: TaskProfile(
             local=ModelRef(provider="ollama", model="qwen3:8b", options={"think": False}),

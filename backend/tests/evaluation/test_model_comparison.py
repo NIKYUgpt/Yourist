@@ -77,3 +77,22 @@ def test_summary_counts_failed_rows_as_wrong():
     assert item["correct_per_repeat"] == [1, 0]
     assert item["refuted"] == [1, 2] and item["articles"] == [1, 2]
     assert item["failures"] == 1 and item["cost_rub"] == 1.0
+
+
+def test_russian_verdict_is_mapped_to_the_reference_label():
+    item = case(1)
+    issue = {
+        "id": item.issues[0].id,
+        "rule": "r",
+        "result": "r",
+        "claim": "c",
+        "missing": "нет",
+        "explanation": "e",
+        "decision": "Утверждение неверно",
+        "conditions": [],
+    }
+    body = {"issues": [issue], "citations": [], "answerability": "answerable", "answer": "a"}
+    assert mc.parse("new", json.dumps(body), item)["issues"][0]["decision"] == "contradicted"
+    issue["decision"] = "наверное"
+    with pytest.raises(KeyError):
+        mc.parse("new", json.dumps(body), item)

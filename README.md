@@ -125,7 +125,7 @@ JSON API, через который работает сам сайт, — с п�
 | Задача | Локально (по умолчанию) | Через API (по умолчанию) |
 |---|---|---|
 | `answer` — ответ на вопрос | Ollama `yandexgpt-5-lite:8b` | YandexGPT `yandexgpt-5.1` |
-| `verify` — проверка ответа | Ollama `qwen3:8b` | DeepSeek `deepseek-v4-flash` (в Yandex AI Studio) |
+| `verify` — проверка ответа | Ollama `qwen3:8b` | DeepSeek `deepseek-v4.1-flash` (в Yandex AI Studio) |
 | `deid` — поиск персональных данных | Ollama `qwen3:8b` | YandexGPT `yandexgpt` |
 | `embed` — векторы для поиска | Ollama `bge-m3` (на процессоре) | YandexGPT `text-search` |
 | `stt` — распознавание голоса | Whisper `large-v3-turbo` (на процессоре) | Yandex SpeechKit |
