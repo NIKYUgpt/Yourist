@@ -166,6 +166,17 @@ async def test_yandex_uses_model_uri_and_disables_logging():
     assert len(vectors) == 3
 
 
+async def test_yandex_json_comes_without_broken_json_mode_and_fences():
+    reg, rec = registry(lambda _: openai_chat_response('```json\n{"verdict": "supported"}\n```'))
+    yandex = reg.get("yandex")
+    result = await yandex.chat("yandexgpt-5.1", MESSAGES, json_mode=True)
+    assert result.text == '{"verdict": "supported"}'
+    assert result.model == "yandexgpt-5.1"  # без номера каталога
+    assert "response_format" not in rec.body()
+    # обычный ответ не трогаем
+    assert (await yandex.chat("yandexgpt-5.1", MESSAGES)).text.startswith("```json")
+
+
 async def test_gigachat_gets_token_once_and_refreshes_on_401():
     tokens = iter(["token-1", "token-2"])
     reject_next = {"flag": False}

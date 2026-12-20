@@ -120,12 +120,14 @@ JSON API, через который работает сам сайт, — с п�
 
 Каждая задача, где нужна нейросеть, настраивается в двух вариантах — локальная модель
 и внешний API, — а общий переключатель `mode` (`PUT /admin/ai/mode`) переводит все задачи
-сразу. При необходимости отдельной задаче можно задать свой режим.
+сразу. При необходимости отдельной задаче можно задать свой режим. DeepSeek сначала
+рассуждает, и рассуждение входит в лимит токенов, поэтому в профиле у неё
+`options: {"max_tokens": 8000}`; при замене модели в админке этот параметр сохраните.
 
 | Задача | Локально (по умолчанию) | Через API (по умолчанию) |
 |---|---|---|
-| `answer` — ответ на вопрос | Ollama `yandexgpt-5-lite:8b` | YandexGPT `yandexgpt-5.1` |
-| `verify` — проверка ответа | Ollama `qwen3:8b` | DeepSeek `deepseek-v4.1-flash` (в Yandex AI Studio) |
+| `answer` — ответ на вопрос | Ollama `yandexgpt-5-lite:8b` | DeepSeek `deepseek-v4.1-flash` (в Yandex AI Studio) |
+| `verify` — проверка ответа | Ollama `qwen3:8b` | YandexGPT `yandexgpt-5.1` |
 | `deid` — поиск персональных данных | Ollama `qwen3:8b` | YandexGPT `yandexgpt` |
 | `embed` — векторы для поиска | Ollama `bge-m3` (на процессоре) | YandexGPT `text-search` |
 | `stt` — распознавание голоса | Whisper `large-v3-turbo` (на процессоре) | Yandex SpeechKit |

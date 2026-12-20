@@ -335,3 +335,19 @@ async def test_short_question_and_disabled_analysis_skip_the_model(
     body = (await client.post(API, json={"text": COMPOUND}, headers=user)).json()
     assert "analysis" not in body["trace"]
     assert not any(is_analysis(c["messages"]) for c in ollama.chat_calls)
+
+
+async def test_empty_answer_is_retried(client, db, indexed, ollama, user):
+    replies = iter(["<think>долгое рассуждение</think>", None])
+    ollama.reply = lambda m: service_reply(m) or next(replies) or good_answer(m)
+    body = (await client.post(API, json={"text": QUESTION}, headers=user)).json()
+    assert body["answer"]["text"].startswith("Да,") and body["answer"]["attempt"] == 1
+    assert len(answer_calls(ollama)) == 2
+
+
+async def test_empty_answer_is_never_shown(client, db, indexed, ollama, user):
+    ollama.reply = lambda m: service_reply(m) or ""
+    resp = await client.post(API, json={"text": QUESTION}, headers=user)
+    assert resp.status_code == 502, resp.text
+    question = await db.scalar(select(Question))
+    assert question.status == "failed" and "пустой ответ" in question.error
