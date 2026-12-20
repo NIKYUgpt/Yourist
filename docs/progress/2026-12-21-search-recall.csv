@@ -1,0 +1,298 @@
+dataset,id,method,all_articles,all_parts,source_chars,input_tokens,median_ms,chunk_ids
+answers_v1,C01,before,False,False,8362,3537,210.04,176 178 138 604 182 179 1399 415
+answers_v1,C01,rrf,False,False,7306,3245,208.22,176 178 138 733 182 604 179 415
+answers_v1,C01,after,True,True,8175,3440,207.92,176 178 180 138 604 182 179 1399
+answers_v1,C02-adapted,before,True,True,8227,3560,243.33,659 653 660 650 646 648 640 657
+answers_v1,C02-adapted,rrf,True,True,8945,3837,243.78,659 653 660 650 646 648 640 635
+answers_v1,C02-adapted,after,True,True,8227,3560,242.18,659 653 660 650 646 648 640 657
+answers_v1,C03,before,True,True,8070,3644,191.89,308 307 309 312 905 303 291 329
+answers_v1,C03,rrf,True,True,8333,3729,193.87,308 307 309 312 303 905 289 1355
+answers_v1,C03,after,True,True,8070,3644,194.21,308 307 309 312 905 303 291 329
+answers_v1,C04,before,False,False,8088,3703,252.32,1564 303 646 1354 647 1509 215 635
+answers_v1,C04,rrf,False,False,8052,3584,255.97,1564 303 635 135 218 296 518 647
+answers_v1,C04,after,False,False,8088,3703,252.73,1564 303 646 1354 647 1509 215 635
+answers_v2,N01,before,True,True,5793,2860,199.79,994 254 279 992 625 993 1320 260
+answers_v2,N01,rrf,True,True,5964,2909,197.77,994 254 279 992 625 1320 993 278
+answers_v2,N01,after,True,True,5793,2860,200.35,994 254 279 992 625 993 1320 260
+answers_v2,N02,before,True,True,8345,3833,191.48,992 284 994 677 993 275 307 995
+answers_v2,N02,rrf,True,True,7677,3604,189.2,992 284 994 677 993 1263 275 995
+answers_v2,N02,after,True,True,8345,3833,190.28,992 284 994 677 993 275 307 995
+answers_v2,N03,before,True,True,5271,2781,203.48,985 242 981 1384 238 235 1489 250
+answers_v2,N03,rrf,True,True,6356,3076,198.4,985 242 981 238 1384 1649 235 236
+answers_v2,N03,after,True,True,5271,2781,201.26,985 242 981 1384 238 235 1489 250
+answers_v2,N04,before,True,True,6783,3264,197.43,336 239 329 1522 1488 287 583 291
+answers_v2,N04,rrf,True,True,6437,3181,196.45,336 239 1522 329 1228 1488 241 1489
+answers_v2,N04,after,True,True,6783,3264,196.72,336 239 329 1522 1488 287 583 291
+answers_v2,N05,before,False,False,8770,3767,197.92,148 149 1272 642 745 231 982 232
+answers_v2,N05,rrf,False,False,8900,3854,199.38,148 149 1272 231 982 232 483 642
+answers_v2,N05,after,False,False,8770,3767,198.48,148 149 1272 642 745 231 982 232
+answers_v2,N06,before,True,True,7865,3695,208.52,378 611 607 1553 1546 1555 207 1547
+answers_v2,N06,rrf,True,True,7899,3670,208.35,378 611 607 1555 1553 1546 1661 1547
+answers_v2,N06,after,True,True,7865,3695,211.06,378 611 607 1553 1546 1555 207 1547
+answers_v2,N07,before,True,True,8947,3976,191.7,1369 1368 399 1477 315 393 905 952
+answers_v2,N07,rrf,True,True,8291,3752,190.6,1369 1368 399 98 393 926 1477 188
+answers_v2,N07,after,True,True,8947,3976,189.7,1369 1368 1477 399 315 393 905 952
+answers_v2,N08,before,False,False,6043,3047,174.44,547 539 548 546 550 554 553 549
+answers_v2,N08,rrf,False,False,6043,3047,173.15,547 539 548 550 546 554 549 553
+answers_v2,N08,after,True,True,5578,2878,175.99,547 539 545 548 546 550 554 553
+answers_v2,N09,before,True,True,8096,3722,196.05,1211 316 1489 664 1488 1354 234 1223
+answers_v2,N09,rrf,True,True,8585,3903,193.94,1211 316 1489 664 1265 1490 1354 362
+answers_v2,N09,after,True,True,8096,3722,194.21,1211 316 1489 664 1488 1354 234 1223
+answers_v2,N10,before,True,True,7487,3498,214.17,1355 1354 315 314 303 308 304 907
+answers_v2,N10,rrf,True,True,7846,3653,215.83,1355 1354 315 314 303 308 304 1211
+answers_v2,N10,after,True,True,7487,3498,217.23,1355 1354 315 314 303 308 304 907
+answers_v2,N11,before,True,True,8169,3742,215.22,1189 1190 897 892 898 905 397 896
+answers_v2,N11,rrf,False,False,6255,3129,215.44,1189 1190 897 844 952 892 943 896
+answers_v2,N11,after,True,True,5846,3026,216.72,1189 1190 395 897 892 898 905 397
+answers_v2,N12,before,True,True,8067,3321,191.28,141 140 135 1722 690 197 1723 137
+answers_v2,N12,rrf,True,False,8541,3499,192.54,141 140 135 1722 197 690 733 15
+answers_v2,N12,after,True,True,8067,3321,191.23,141 140 135 1722 690 197 1723 137
+labor_basic,vacation-length,before,True,,8202,3662,110.54,1383 278 1750 574 1748 1263 995 1751
+labor_basic,vacation-length,rrf,True,,8395,3721,109.5,1383 278 1753 1750 574 1748 361 1263
+labor_basic,vacation-length,after,True,,8202,3662,108.19,1383 278 1750 574 1748 1263 995 1751
+labor_basic,probation-max,before,True,,6778,3179,157.89,1729 1728 604 179 235 361 236 364
+labor_basic,probation-max,rrf,True,,6778,3179,157.51,1729 1728 604 179 235 236 361 364
+labor_basic,probation-max,after,True,,6778,3179,160.29,1729 1728 604 179 235 361 236 364
+labor_basic,probation-manager,before,True,,8827,3737,145.75,1729 1728 179 604 361 804 364 1401
+labor_basic,probation-manager,rrf,True,,8110,3510,145.96,1729 1728 179 604 361 804 252 1401
+labor_basic,probation-manager,after,True,,8827,3737,147.51,1729 1728 179 604 361 804 364 1401
+labor_basic,resignation-notice,before,True,,6435,3157,138.52,198 607 199 594 1683 207 1737 611
+labor_basic,resignation-notice,rrf,True,,7148,3354,138.03,198 607 199 594 1683 207 1737 1684
+labor_basic,resignation-notice,after,True,,6435,3157,142.49,198 607 199 594 1683 207 1737 611
+labor_basic,fixed-term-max,before,True,,8283,3399,112.79,140 1723 141 197 690 727 1672 1722
+labor_basic,fixed-term-max,rrf,True,,8923,3558,111.74,140 1723 141 197 135 1722 690 727
+labor_basic,fixed-term-max,after,True,,8283,3399,113.02,140 1723 141 197 690 727 1672 1722
+labor_basic,overtime-pay,before,True,,6901,3244,134.03,1755 1756 1741 1488 1747 1763 617 238
+labor_basic,overtime-pay,rrf,True,,6511,3114,134.26,1755 1756 1741 1488 1763 1747 238 1489
+labor_basic,overtime-pay,after,True,,6901,3244,134.36,1755 1756 1741 1488 1747 1763 617 238
+labor_basic,overtime-limit,before,True,,7854,3483,106.48,1745 1746 235 236 1755 238 1763 242
+labor_basic,overtime-limit,rrf,True,,8304,3675,106.82,1745 1746 235 236 1755 238 1763 1488
+labor_basic,overtime-limit,after,True,,7854,3483,106.74,1745 1746 235 236 1755 238 1763 242
+labor_basic,work-week,before,True,,8971,3800,118.16,235 236 1561 230 229 231 238 253
+labor_basic,work-week,rrf,True,,8908,3819,117.3,235 236 1561 230 229 231 279 618
+labor_basic,work-week,after,True,,8971,3800,117.61,235 236 1561 230 229 231 238 253
+labor_basic,teen-hours,before,True,,7239,3272,150.26,230 235 231 583 582 1744 579 240
+labor_basic,teen-hours,rrf,True,,8165,3595,151.45,230 235 231 583 240 582 1744 780
+labor_basic,teen-hours,after,True,,7239,3272,150.74,230 235 231 583 582 1744 579 240
+labor_basic,salary-frequency,before,True,,7764,3584,116.73,304 303 1354 312 847 308 848 1355
+labor_basic,salary-frequency,rrf,True,,8879,3896,116.79,304 303 1354 312 49 308 847 848
+labor_basic,salary-frequency,after,True,,7764,3584,116.56,304 303 1354 312 847 308 848 1355
+labor_basic,salary-delay-stop,before,True,,6078,3048,132.2,315 316 1355 1354 575 1211 262 1489
+labor_basic,salary-delay-stop,rrf,True,,6710,3234,132.46,315 316 1355 1354 1439 575 1265 1211
+labor_basic,salary-delay-stop,after,True,,6078,3048,132.26,315 316 1354 1355 575 1211 262 1489
+labor_basic,salary-delay-compensation,before,True,,8823,3908,141.94,1354 1355 303 315 304 314 1755 308
+labor_basic,salary-delay-compensation,rrf,True,,6293,3107,141.58,1354 1355 303 287 315 314 288 304
+labor_basic,salary-delay-compensation,after,True,,8823,3908,143.0,1354 1355 303 315 304 314 1755 308
+labor_basic,final-settlement,before,True,,7721,3503,94.82,312 284 1354 304 1556 905 303 1548
+labor_basic,final-settlement,rrf,True,,8125,3637,96.33,312 284 905 1354 1556 1548 304 1555
+labor_basic,final-settlement,after,True,,7721,3503,95.16,312 284 1354 304 1556 905 303 1548
+labor_basic,redundancy-pay,before,True,,7087,3365,140.18,1546 1552 611 1758 1547 1553 1757 378
+labor_basic,redundancy-pay,rrf,True,,6709,3230,139.81,1546 1552 611 607 1758 1757 1547 1553
+labor_basic,redundancy-pay,after,True,,7087,3365,139.91,1546 1552 611 1758 1547 1553 1757 378
+labor_basic,redundancy-notice,before,True,,7462,3465,133.12,207 378 607 611 1553 1757 1758 1555
+labor_basic,redundancy-notice,rrf,True,,8334,3727,134.03,207 378 607 611 1553 1758 1556 937
+labor_basic,redundancy-notice,after,True,,7462,3465,133.81,207 378 607 611 1553 1757 1758 1555
+labor_basic,pregnant-dismissal,before,True,,8902,3777,128.81,1369 1368 1498 1744 1734 560 1731 240
+labor_basic,pregnant-dismissal,rrf,True,,7934,3475,129.42,1369 1368 1498 98 1744 926 560 240
+labor_basic,pregnant-dismissal,after,True,,8902,3777,131.52,1369 1368 1498 1744 1734 560 1731 240
+labor_basic,absence-definition,before,True,,8858,3890,108.84,235 316 1731 1263 257 987 664 238
+labor_basic,absence-definition,rrf,True,,8465,3675,108.24,235 316 1731 1263 987 182 141 257
+labor_basic,absence-definition,after,True,,8858,3890,111.0,235 316 1731 1263 257 987 664 238
+labor_basic,discipline-deadline,before,True,,8877,3812,113.84,396 395 308 296 1189 1249 393 1564
+labor_basic,discipline-deadline,rrf,True,,8967,3882,114.32,396 395 1564 1189 892 553 308 1354
+labor_basic,discipline-deadline,after,True,,8877,3812,113.83,396 395 308 296 1189 1249 393 1564
+labor_basic,discipline-explanation,before,True,,8284,3519,91.26,395 937 157 218 396 515 514 528
+labor_basic,discipline-explanation,rrf,True,,8084,3617,91.7,395 937 647 393 873 157 396 516
+labor_basic,discipline-explanation,after,True,,8284,3519,93.26,395 937 157 218 396 515 514 528
+labor_basic,discipline-types,before,True,,6217,3046,80.56,393 394 396 395 390 398 16 399
+labor_basic,discipline-types,rrf,True,,6011,2947,78.75,393 394 16 396 397 390 65 398
+labor_basic,discipline-types,after,True,,6217,3046,78.17,393 394 396 395 390 398 16 399
+labor_basic,weekend-pay,before,True,,6660,3122,96.33,1488 1489 260 238 1755 1756 575 1320
+labor_basic,weekend-pay,rrf,True,,6695,3180,95.78,1488 1489 260 238 387 1756 575 1755
+labor_basic,weekend-pay,after,True,,6660,3122,93.81,1488 1489 260 238 1755 1756 575 1320
+labor_basic,night-time,before,True,,8226,3636,104.26,239 336 240 1569 1570 1498 329 1561
+labor_basic,night-time,rrf,True,,8271,3570,102.59,239 336 240 1569 329 1570 1561 229
+labor_basic,night-time,after,True,,8226,3636,100.8,239 336 240 1569 1570 1498 329 1561
+labor_basic,court-dismissal,before,True,,6930,3308,161.38,1189 1190 898 904 897 896 905 892
+labor_basic,court-dismissal,rrf,True,,6930,3308,159.01,1189 1190 898 904 897 896 905 892
+labor_basic,court-dismissal,after,True,,6930,3308,155.82,1189 1190 898 904 897 896 905 892
+labor_basic,court-salary,before,True,,6836,3278,186.6,1189 1190 893 898 892 896 897 902
+labor_basic,court-salary,rrf,True,,7580,3502,181.3,1189 1190 893 898 892 897 896 1515
+labor_basic,court-salary,after,True,,6836,3278,179.78,1189 1190 893 898 892 896 897 902
+labor_basic,min-age,before,True,,8884,3718,108.53,1283 1282 235 231 240 156 6 456
+labor_basic,min-age,rrf,True,,7780,3366,104.49,1283 1282 156 6 456 578 467 584
+labor_basic,min-age,after,True,,8884,3718,104.75,1283 1282 235 231 240 156 6 456
+labor_basic,written-contract,before,True,,8942,3736,112.89,1153 218 171 174 1131 216 1148 642
+labor_basic,written-contract,rrf,True,,7412,3235,111.92,1153 218 171 236 527 174 151 215
+labor_basic,written-contract,after,True,,8942,3736,112.32,1153 218 171 174 1131 216 1148 642
+labor_basic,maternity-leave,before,True,,7900,3613,95.36,561 567 278 563 279 1368 995 1498
+labor_basic,maternity-leave,rrf,True,,6525,3129,93.57,561 567 278 563 279 217 1368 995
+labor_basic,maternity-leave,after,True,,7900,3613,92.78,561 567 278 563 279 1368 995 1498
+labor_basic,childcare-leave,before,True,,8380,3694,112.2,1719 574 563 572 678 278 1753 1264
+labor_basic,childcare-leave,rrf,True,,8380,3694,111.61,1719 574 563 572 678 1264 278 1753
+labor_basic,childcare-leave,after,True,,8380,3694,112.25,1719 574 563 572 678 278 1753 1264
+labor_basic,vacation-pay-timing,before,True,,8174,3646,101.03,305 279 677 1748 303 1354 992 278
+labor_basic,vacation-pay-timing,rrf,True,,8260,3674,101.29,305 279 677 1354 1748 278 303 284
+labor_basic,vacation-pay-timing,after,True,,8174,3646,104.83,305 279 677 1748 303 1354 992 278
+labor_basic,off-topic,before,,,8751,3590,96.75,913 909 927 917 936 257 915 935
+labor_basic,off-topic,rrf,,,8751,3590,96.25,913 909 927 917 936 257 915 935
+labor_basic,off-topic,after,,,8751,3590,98.05,913 909 927 917 936 257 915 935
+labor_hard,probation-mother-now,before,True,,7704,3374,156.97,1728 1729 604 179 1739 278 560 1719
+labor_hard,probation-mother-now,rrf,True,,7356,3281,153.26,1728 1729 604 179 560 1739 564 278
+labor_hard,probation-mother-now,after,True,,7704,3374,156.32,1728 1729 604 179 1739 278 560 1719
+labor_hard,probation-mother-before,before,True,,7482,3308,153.06,1646 1647 604 179 1708 278 560 1719
+labor_hard,probation-mother-before,rrf,True,,7134,3215,151.8,1646 1647 604 179 560 564 278 1708
+labor_hard,probation-mother-before,after,True,,7482,3308,153.15,1646 1647 604 179 1708 278 560 1719
+labor_hard,probation-pregnant,before,True,,6162,2835,119.77,1728 1729 604 179 1739 1369 1368 1738
+labor_hard,probation-pregnant,rrf,True,,6162,2835,120.33,1728 1729 604 179 1739 1369 1368 1738
+labor_hard,probation-pregnant,after,True,,6162,2835,122.0,1728 1729 604 179 1739 1369 1368 1738
+labor_hard,probation-short-contract,before,True,,6924,3168,157.91,1729 1728 604 179 140 1672 364 361
+labor_hard,probation-short-contract,rrf,True,,7576,3315,156.95,1729 1728 604 179 140 361 1723 364
+labor_hard,probation-short-contract,after,True,,6924,3168,161.88,1729 1728 604 179 140 1672 364 361
+labor_hard,teen-vacation,before,True,,6936,3285,141.07,579 573 678 993 278 574 230 235
+labor_hard,teen-vacation,rrf,True,,6512,3171,141.7,579 573 574 678 993 278 995 1383
+labor_hard,teen-vacation,after,True,,6936,3285,153.07,579 573 678 993 278 574 230 235
+labor_hard,teen-recall,before,True,,7187,3355,127.53,581 579 993 1749 678 583 574 573
+labor_hard,teen-recall,rrf,True,,7310,3381,127.71,581 579 993 1749 278 678 583 573
+labor_hard,teen-recall,after,True,,7187,3355,135.0,581 579 993 1749 678 583 574 573
+labor_hard,teen-workday,before,True,,6942,3319,144.33,235 583 230 231 579 1568 780 582
+labor_hard,teen-workday,rrf,True,,6942,3319,144.92,235 583 230 231 579 582 780 1568
+labor_hard,teen-workday,after,True,,6942,3319,153.34,235 583 230 231 579 1568 780 582
+labor_hard,sick-dismissal,before,True,,8652,3774,123.09,1731 1369 1739 903 382 905 992 1737
+labor_hard,sick-dismissal,rrf,True,,8831,3781,122.9,1731 1369 926 240 1739 98 188 903
+labor_hard,sick-dismissal,after,True,,8652,3774,124.91,1731 1369 1739 903 382 905 992 1737
+labor_hard,probation-resign,before,True,,7979,3600,177.18,179 198 1729 199 1727 869 607 611
+labor_hard,probation-resign,rrf,True,,7379,3373,177.82,179 198 1729 199 1727 604 607 869
+labor_hard,probation-resign,after,True,,7979,3600,177.73,179 198 1729 199 1727 869 607 611
+labor_hard,short-contract-resign,before,True,,7506,3464,149.91,198 607 594 199 1683 1684 611 870
+labor_hard,short-contract-resign,rrf,True,,7506,3464,150.41,198 607 594 199 1683 1684 870 611
+labor_hard,short-contract-resign,after,True,,7506,3464,150.38,198 607 594 199 1683 1684 611 870
+labor_hard,ceo-resign,before,True,,7931,3619,157.43,594 198 199 607 378 207 1737 1684
+labor_hard,ceo-resign,rrf,True,,8252,3718,156.5,594 198 199 607 207 378 804 1737
+labor_hard,ceo-resign,after,True,,7931,3619,157.08,594 198 199 607 378 207 1737 1684
+labor_hard,army-severance,before,True,,7561,3706,145.56,1546 1550 1552 1594 1596 380 1556 611
+labor_hard,army-severance,rrf,True,,8461,3939,134.88,1546 1550 1594 1552 1484 1596 1485 380
+labor_hard,army-severance,after,True,,7561,3706,136.76,1546 1550 1552 1594 1596 380 1556 611
+labor_hard,deduction-limit,before,True,,7273,3300,120.02,309 308 306 291 193 298 293 315
+labor_hard,deduction-limit,rrf,True,,7834,3428,118.4,309 308 306 291 289 303 298 193
+labor_hard,deduction-limit,after,True,,7273,3300,119.07,309 308 306 291 193 298 293 315
+labor_hard,birth-unpaid-leave,before,True,,7203,3401,156.7,574 1752 563 1750 561 361 1263 678
+labor_hard,birth-unpaid-leave,rrf,True,,6893,3316,146.79,574 1752 563 1750 561 1263 361 364
+labor_hard,birth-unpaid-leave,after,True,,7203,3401,151.8,574 1752 563 1750 561 361 1263 678
+labor_hard,drunk-employee,before,True,,8606,3545,137.59,191 1137 546 547 458 1139 346 542
+labor_hard,drunk-employee,rrf,True,,8888,3712,137.18,191 1137 546 1053 547 1147 1731 499
+labor_hard,drunk-employee,after,True,,8606,3545,144.32,191 1137 546 547 458 1139 346 542
+labor_hard,downtime-pay,before,True,,8860,3914,120.63,1211 1354 464 193 337 307 949 1223
+labor_hard,downtime-pay,rrf,True,,8634,3831,120.65,1211 1354 464 193 307 337 949 308
+labor_hard,downtime-pay,after,True,,8860,3914,136.6,1211 1354 464 193 337 307 949 1223
+labor_hard,pregnant-overtime,before,True,,8377,3668,111.72,1744 1498 1499 240 1743 242 614 1569
+labor_hard,pregnant-overtime,rrf,True,,8377,3668,111.26,1744 1498 1499 240 1743 614 242 1569
+labor_hard,pregnant-overtime,after,True,,8377,3668,111.8,1744 1498 1499 240 1743 242 614 1569
+labor_hard,pregnant-business-trip,before,True,,7189,3374,109.93,1498 351 1499 350 352 353 354 1569
+labor_hard,pregnant-business-trip,rrf,True,,7189,3374,112.06,1498 351 1499 350 352 353 354 1569
+labor_hard,pregnant-business-trip,after,True,,7189,3374,112.18,1498 351 1499 350 352 353 354 1569
+labor_hard,pregnant-part-time,before,True,,7480,3345,149.59,1739 560 188 1738 249 1439 1369 1744
+labor_hard,pregnant-part-time,rrf,True,,7480,3345,153.58,1739 560 188 1738 249 1369 1744 1439
+labor_hard,pregnant-part-time,after,True,,7480,3345,166.76,1739 560 1738 188 249 1439 1369 1744
+labor_hard,unused-vacation,before,True,,7992,3635,121.3,284 1749 1748 995 677 278 307 279
+labor_hard,unused-vacation,rrf,True,,8386,3774,118.06,284 1749 1748 995 677 310 311 993
+labor_hard,unused-vacation,after,True,,7992,3635,120.49,284 1749 1748 995 677 278 307 279
+labor_hard,vacation-notice,before,True,,8891,3838,119.19,279 278 992 937 395 993 1668 1749
+labor_hard,vacation-notice,rrf,True,,8234,3587,105.93,279 278 992 937 395 607 993 92
+labor_hard,vacation-notice,after,True,,8891,3838,106.95,279 278 992 937 395 993 1668 1749
+labor_hard,irregular-hours-leave,before,True,,5925,2932,131.11,274 271 249 273 272 270 367 238
+labor_hard,irregular-hours-leave,rrf,True,,5876,2892,114.85,274 271 249 367 270 273 272 676
+labor_hard,irregular-hours-leave,after,True,,5925,2932,118.75,274 271 249 273 272 270 367 238
+labor_hard,workbook-return,before,True,,8785,3720,124.29,1126 218 164 215 1135 199 905 312
+labor_hard,workbook-return,rrf,True,,8785,3720,120.08,1126 218 164 905 215 1135 199 312
+labor_hard,workbook-return,after,True,,8785,3720,123.49,1126 218 215 164 1135 199 905 312
+labor_hard,mother-redundancy,before,True,,7078,3335,153.94,1370 1757 1758 207 1554 378 564 1553
+labor_hard,mother-redundancy,rrf,True,,7522,3458,153.96,1370 1757 1758 207 1554 378 1547 564
+labor_hard,mother-redundancy,after,True,,7078,3335,154.96,1370 1757 1758 207 1554 378 564 1553
+labor_hard,discipline-max,before,True,,8685,3864,111.64,396 553 395 1737 193 308 393 307
+labor_hard,discipline-max,rrf,True,,7909,3576,112.66,396 553 395 1737 1766 193 183 308
+labor_hard,discipline-max,after,True,,8685,3864,113.85,396 553 395 1737 193 308 393 307
+labor_compound,redundancy-notice,before,False,,8411,3864,286.01,1189 207 1546 378 1555 1190 611 898
+labor_compound,redundancy-notice,rrf,False,,8055,3733,280.32,1189 207 1546 1555 378 1190 611 1547
+labor_compound,redundancy-notice,after,True,,8130,3739,284.93,1189 207 312 1354 1546 378 1555 1190
+labor_compound,pregnant-fixed-term,before,False,,8909,3822,353.83,1368 1369 603 198 140 1722 365 197
+labor_compound,pregnant-fixed-term,rrf,False,,8565,3728,355.18,1368 1369 365 197 986 603 141 253
+labor_compound,pregnant-fixed-term,after,False,,8909,3822,350.12,1368 1369 603 198 140 1722 365 197
+labor_compound,minor-overtime-night,before,False,,7807,3614,246.23,583 235 231 1755 236 239 238 230
+labor_compound,minor-overtime-night,rrf,False,,8910,3980,255.85,583 235 239 1755 1745 1489 231 238
+labor_compound,minor-overtime-night,after,False,,7807,3614,247.21,583 235 231 1755 236 239 238 230
+labor_compound,vacation-sick-pay,before,False,,7817,3563,256.44,992 284 278 1354 993 279 1749 1740
+labor_compound,vacation-sick-pay,rrf,False,,7707,3555,258.46,992 284 387 993 278 279 367 995
+labor_compound,vacation-sick-pay,after,True,,8823,3892,258.76,992 284 305 278 1354 993 279 1749
+labor_compound,probation-six-months,before,True,,5489,2790,267.12,179 1729 1728 604 1189 1190 904 415
+labor_compound,probation-six-months,rrf,True,,6092,3017,264.52,179 1729 1728 604 1189 904 361 1190
+labor_compound,probation-six-months,after,True,,5489,2790,269.21,179 1729 1728 604 1189 1190 904 415
+labor_compound,absence-two-hours,before,False,,8522,3869,264.61,1189 1190 874 869 905 903 198 898
+labor_compound,absence-two-hours,rrf,False,,8522,3869,270.0,1189 1190 874 869 905 198 903 898
+labor_compound,absence-two-hours,after,True,,8322,3795,271.11,1189 1190 395 1731 874 869 905 903
+labor_compound,wage-minimum-monthly,before,False,,8962,4083,207.38,1354 315 583 290 337 287 1211 1488
+labor_compound,wage-minimum-monthly,rrf,False,,7842,3618,205.12,1354 315 583 575 675 290 337 1211
+labor_compound,wage-minimum-monthly,after,False,,8962,4083,204.8,1354 315 583 290 337 287 1211 1488
+labor_compound,childcare-part-time,before,False,,7031,3337,237.26,1757 1758 1719 574 563 1546 1552 575
+labor_compound,childcare-part-time,rrf,False,,8347,3771,230.31,1757 1758 1719 574 316 1546 563 387
+labor_compound,childcare-part-time,after,True,,8131,3675,231.65,1757 1758 1738 1370 1719 574 563 1546
+labor_compound,resignation-withdrawal,before,False,,6759,3298,250.25,199 198 1683 284 607 179 903 378
+labor_compound,resignation-withdrawal,rrf,False,,6608,3166,253.2,199 198 284 1683 607 1135 1737 1736
+labor_compound,resignation-withdrawal,after,True,,6715,3216,256.61,199 198 312 1354 215 1379 1683 284
+labor_compound,business-trip-weekend,before,True,,8587,3907,250.86,1488 1489 352 351 1498 354 1569 350
+labor_compound,business-trip-weekend,rrf,True,,8587,3907,245.66,1488 1489 352 351 1498 354 350 1569
+labor_compound,business-trip-weekend,after,True,,8587,3907,244.25,1488 1489 352 351 1498 354 1569 350
+dialogs_v1,dev-probation,before,True,,7699,3401,212.64,325 323 548 804 1729 1728 179
+dialogs_v1,dev-probation,rrf,True,,7699,3401,212.42,325 323 548 804 1729 1728 179
+dialogs_v1,dev-probation,after,True,,7699,3401,213.33,325 323 548 804 1729 1728 179
+dialogs_v1,dev-resignation,before,True,,3672,2140,273.4,199 179 198 1668
+dialogs_v1,dev-resignation,rrf,True,,3814,2165,276.02,199 179 197 198
+dialogs_v1,dev-resignation,after,True,,3672,2140,273.29,199 179 198 1668
+dialogs_v1,dev-vacation,before,True,,3552,2228,217.43,261 260 275 30 1383 579
+dialogs_v1,dev-vacation,rrf,True,,3552,2228,221.77,261 260 275 30 1383 579
+dialogs_v1,dev-vacation,after,True,,3552,2228,219.21,261 260 275 30 1383 579
+dialogs_v1,dev-discipline,before,True,,8048,3558,249.06,345 515 304 1739 395 231 937
+dialogs_v1,dev-discipline,rrf,True,,7880,3501,246.01,345 515 304 220 395 231 937
+dialogs_v1,dev-discipline,after,True,,8048,3558,246.82,345 515 304 1739 395 231 937
+dialogs_v1,dev-overtime,before,True,,5273,2644,260.71,1755 1763 336 1489 1747
+dialogs_v1,dev-overtime,rrf,True,,5571,2678,248.54,1755 1763 336 3 1747
+dialogs_v1,dev-overtime,after,True,,5273,2644,250.89,1755 1763 336 1489 1747
+dialogs_v1,dev-pregnancy,before,True,,4015,2197,258.11,1368 1369 560 378
+dialogs_v1,dev-pregnancy,rrf,True,,5548,2649,248.44,1368 1369 560 106 378
+dialogs_v1,dev-pregnancy,after,True,,4015,2197,252.43,1368 1369 560 378
+dialogs_v1,eval-copies,before,True,,6644,3144,275.32,304 313 98 114 1126 70
+dialogs_v1,eval-copies,rrf,True,,6668,3153,274.69,304 313 1245 12 1126 69
+dialogs_v1,eval-copies,after,True,,6644,3144,279.25,304 313 98 114 1126 70
+dialogs_v1,eval-transfer,before,True,,6705,3058,246.12,72 1743 183 1485 182 181
+dialogs_v1,eval-transfer,rrf,True,,8643,3737,249.51,72 1743 315 1485 183 182 181
+dialogs_v1,eval-transfer,after,True,,6705,3058,253.12,72 1743 183 1485 182 181
+dialogs_v1,eval-change,before,True,,3923,2270,333.59,345 150 186 626 181
+dialogs_v1,eval-change,rrf,True,,3923,2270,328.57,345 150 186 626 181
+dialogs_v1,eval-change,after,True,,3923,2270,341.38,345 150 186 626 181
+dialogs_v1,eval-holidays,before,True,,5034,2730,309.23,275 1263 279 361 1489
+dialogs_v1,eval-holidays,rrf,True,,5819,2974,310.76,275 1263 995 310 1489
+dialogs_v1,eval-holidays,after,True,,5034,2730,315.57,275 1263 279 361 1489
+dialogs_v1,eval-donor,before,True,,4919,2564,330.0,677 284 1489 1490 387
+dialogs_v1,eval-donor,rrf,True,,4919,2564,330.98,677 284 1489 387 1490
+dialogs_v1,eval-donor,after,True,,4919,2564,332.71,677 284 1489 1490 387
+dialogs_v1,eval-property,before,True,,3182,1908,269.47,389 551 357 653
+dialogs_v1,eval-property,rrf,True,,3526,2025,268.88,389 551 636 653
+dialogs_v1,eval-property,after,True,,3182,1908,270.64,389 551 357 653
+dialogs_v1,eval-training,before,True,,3771,2295,329.61,995 1546 1089 1750 312 415
+dialogs_v1,eval-training,rrf,True,,3236,2079,324.76,995 1546 1089 415 312
+dialogs_v1,eval-training,after,True,,3771,2295,329.92,995 1546 1089 1750 312 415
+dialogs_v1,eval-remote,before,True,,4514,2368,301.01,389 653 383 636 659
+dialogs_v1,eval-remote,rrf,True,,4491,2367,301.48,389 653 383 681 659
+dialogs_v1,eval-remote,after,True,,4514,2368,304.86,389 653 383 636 659
+dialogs_v1,eval-parttime,before,True,,6300,3020,302.71,364 360 601 369 278 677
+dialogs_v1,eval-parttime,rrf,True,,4829,2551,300.43,364 360 601 278 677
+dialogs_v1,eval-parttime,after,True,,6300,3020,305.28,364 360 601 369 278 677
+dialogs_v1,eval-night,before,True,,5035,2664,323.75,336 1489 1755 1763 331
+dialogs_v1,eval-night,rrf,True,,4360,2426,323.6,336 1489 1755 575 331
+dialogs_v1,eval-night,after,True,,5035,2664,324.43,336 1489 1755 1763 331
+dialogs_v1,eval-switch,before,True,,4616,2569,315.83,995 272 274 271 1263
+dialogs_v1,eval-switch,rrf,True,,4616,2569,315.71,995 272 274 271 1263
+dialogs_v1,eval-switch,after,True,,4616,2569,314.46,995 272 274 271 1263
+dialogs_v1,eval-deduction,before,True,,5805,2931,339.29,308 896 905 873 307 350
+dialogs_v1,eval-deduction,rrf,True,,5805,2931,327.56,308 896 905 873 307 350
+dialogs_v1,eval-deduction,after,True,,5805,2931,335.68,308 896 905 873 307 350

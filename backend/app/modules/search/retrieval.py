@@ -266,6 +266,72 @@ async def _lexical(session: AsyncSession, words: list[str], rids: list[int], n: 
     return list((await session.execute(sql, {**params, "n": n})).scalars())
 
 
+# Для составных вопросов ищем характерные сочетания независимо от первых
+# 24 слов. Кавычки задают порядок слов в websearch_to_tsquery, вне кавычек
+# термины могут встречаться и в заголовке, и в тексте того же фрагмента.
+_DISMISSAL = r"\b(?:увол|сократ|сокращ)"
+_ABSENCE = r"\bпрогул(?:а|ом|ы|ов|е|у)?\b"
+_WORKBOOK = r"\bтрудов\w*\s+книжк"
+_DELAY = r"\b(?:задерж|просроч|не\s+(?:выплатил|выда|отда)|только\s+через)"
+_TOPIC_QUERIES = [
+    (tuple(re.compile(p, re.IGNORECASE) for p in patterns), terms)
+    for terms, *patterns in [
+        (
+            '"дисциплинарное взыскание" "письменное объяснение"',
+            r"\bобъяснительн|\bписьменн\w*\s+объяснени|\bобъяснени\w*\s+в\s+письменн",
+            rf"{_ABSENCE}|\b(?:увол|дисциплинар|выговор|опоздан|замечани)",
+        ),
+        ('прогул отсутствие "рабочее место"', _ABSENCE),
+        ('"оплата отпуска производится"', r"\bотпускны"),
+        ('"неполное рабочее время"', r"\bнеполн\w*\s+(?:рабоч\w*\s+)?(?:день|дня|недел|врем)"),
+        (
+            '"семейными обязанностями" расторжение ребенка увольнение',
+            _DISMISSAL,
+            r"\b(?:реб[её]н|дети|детьми|детей)",
+            r"\b(?:уход|одинок|матер|отец|родител|малолет|до\s+(?:тр[её]х|3))",
+        ),
+        ('"сроки расчета при увольнении"', _DISMISSAL, r"\bрасч[её]т"),
+        (
+            '"задержка выплаты" "денежная компенсация" нарушение',
+            _DELAY,
+            r"\b(?:выплат|зарплат|расч[её]т|пособи|отпускны)",
+        ),
+        ('"порядок оформления" выдать "трудовую книжку"', _WORKBOOK, _DISMISSAL),
+        ('задержка выдачи "трудовой книжки" заработок', _WORKBOOK, _DELAY),
+        (
+            '"пределы материальной ответственности"',
+            r"\b(?:ущерб|повред)",
+            r"\b(?:ответственност|взыск)",
+        ),
+        (
+            '"изменение определенных сторонами" перевод соглашение допускается',
+            r"\bперев(?:од|ест|ели)\w*\s+на\s+друг\w+\s+(?:должност|работ)",
+        ),
+    ]
+]
+
+_TOPIC_SQL = text(
+    """
+    SELECT DISTINCT ON (topic.n) c.id
+    FROM unnest(CAST(:terms AS text[])) WITH ORDINALITY AS topic(q, n)
+    JOIN search.chunks c ON c.tsv @@ websearch_to_tsquery('russian', topic.q)
+    JOIN corpus.redaction_articles ra ON ra.version_id = c.version_id
+    WHERE ra.redaction_id IN :rids
+    ORDER BY topic.n, c.ord, c.id
+    LIMIT 4
+    """
+).bindparams(bindparam("rids", expanding=True))
+
+
+async def _topic_hits(session: AsyncSession, query: str, rids: list[int]) -> list[int]:
+    """По одному фрагменту на тему, в пределах тех же редакций и общего k."""
+    terms = [t for patterns, t in _TOPIC_QUERIES if all(p.search(query) for p in patterns)]
+    if not terms:
+        return []
+    ids = await session.scalars(_TOPIC_SQL, {"terms": terms, "rids": rids})
+    return list(dict.fromkeys(ids))
+
+
 _VECTOR_SQL = text(
     """
     SELECT c.id
@@ -427,6 +493,8 @@ async def _search(
     expanded = expand_query(query) if expand else query
     lexical_ids = await _lexical(session, query_words(expanded), rids, CANDIDATES)
     add(lexical_ids, "lexical")
+    topic_ids = await _topic_hits(session, query, rids) if expand else []
+    add(topic_ids, "topic")
     result.timings_ms["lexical"] = timer.ms
     vector_ids: list[int] = []
 
@@ -465,7 +533,9 @@ async def _search(
     by_score = sorted(scores, key=lambda cid: (-scores[cid], cid))
     # RRF поднимает то, что нашли оба способа; но лучший результат одного способа
     # (например, векторного, когда слова вопроса и нормы разные) терять нельзя
-    heads = vector_ids[:VECTOR_HEADS] + lexical_ids[:LEXICAL_HEADS]
+    # Точные сочетания защищаем от отсечения даже при слабом векторном
+    # совпадении. Явные ссылки и первые векторные результаты остаются выше.
+    heads = vector_ids[:VECTOR_HEADS] + lexical_ids[:LEXICAL_HEADS] + topic_ids
     ordered = list(
         dict.fromkeys(
             [c for c in by_score if c in explicit_ids]
