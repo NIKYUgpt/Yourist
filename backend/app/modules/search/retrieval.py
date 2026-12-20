@@ -8,11 +8,12 @@
 import logging
 import math
 import re
-from dataclasses import dataclass, field
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
-from sqlalchemy import bindparam, select, text
+from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.ai.providers.base import EmbedKind, ProviderError, Timer
@@ -26,6 +27,9 @@ logger = logging.getLogger(__name__)
 
 RRF_K = 60
 CANDIDATES = 40
+SHORT_ARTICLE_CHARS = 2400
+MAX_ADDED_CHARS = 2400
+MAX_SOURCE_CHARS = 9000
 EXPLICIT_BONUS = 1.0  # явно названная статья всегда выше найденных по смыслу
 # сколько лучших результатов каждого способа попадает в выдачу в любом случае
 VECTOR_HEADS = 2
@@ -289,6 +293,52 @@ def _vector_literal(vector: list[float]) -> str:
     return "[" + ",".join(f"{v:.7g}" for v in vector) + "]"
 
 
+async def _complete_short_articles(session: AsyncSession, hits: list[Hit]) -> list[Hit]:
+    """Дополняем только одиночные попадания после ранжирования и объединения.
+
+    chunk_id остаётся идентификатором найденного фрагмента. Текст и ссылки
+    дополняются в порядке частей, номера источников и оценки не меняются.
+    """
+    budget = min(MAX_ADDED_CHARS, MAX_SOURCE_CHARS - sum(len(h.text) for h in hits))
+    counts = Counter((h.act_id, h.key) for h in hits)
+    ids = [h.chunk_id for h in hits if h.chunk_id is not None and counts[h.act_id, h.key] == 1]
+    if budget <= 0 or not ids:
+        return hits
+
+    # Одна выборка на всю выдачу. Не смешиваем версии даже при совпадении номера.
+    versions = select(Chunk.version_id).where(Chunk.id.in_(ids))
+    short = (
+        select(Chunk.version_id)
+        .where(Chunk.version_id.in_(versions))
+        .group_by(Chunk.version_id)
+        .having(
+            func.count() > 1,
+            func.sum(func.length(Chunk.text)) + func.count() - 1 <= SHORT_ARTICLE_CHARS,
+        )
+    )
+    chunks = await session.scalars(
+        select(Chunk).where(Chunk.version_id.in_(short)).order_by(Chunk.version_id, Chunk.ord)
+    )
+    by_version = defaultdict(list)
+    by_id = {}
+    for chunk in chunks:
+        by_version[chunk.version_id].append(chunk)
+        by_id[chunk.id] = chunk.version_id
+
+    result = list(hits)
+    for i, hit in enumerate(hits):
+        if hit.chunk_id not in by_id:
+            continue
+        parts = by_version[by_id[hit.chunk_id]]
+        body = "\n".join(part.text for part in parts)
+        cost = len(body) - len(hit.text)
+        if cost <= budget:
+            refs = [ref for part in parts for ref in part.refs]
+            result[i] = replace(hit, text=body, refs=refs)
+            budget -= cost
+    return result
+
+
 async def search(
     session: AsyncSession,
     ai: AIGateway | None,
@@ -300,6 +350,7 @@ async def search(
     explicit: bool = True,
     rerank: bool | None = None,
     expand: bool = True,
+    complete_articles: bool = True,
 ) -> SearchResult:
     from app.modules.search.reranker import RerankUnavailable, get_reranker, rerank_hits
 
@@ -325,6 +376,8 @@ async def search(
             result.notes.append(f"rerank_fallback:{exc}")
             result.hits = result.hits[:k]
         result.timings_ms["rerank"] = timer.ms
+    if complete_articles:
+        result.hits = await _complete_short_articles(session, result.hits)
     return result
 
 
@@ -482,6 +535,7 @@ async def search_issues(
     k_whole: int = 4,
     k_issue: int = 3,
     cap: int = 12,
+    complete_articles: bool = True,
 ) -> tuple[SearchResult, list[list[int]]]:
     """Поиск для вопроса из нескольких проблем: часть выдачи — по вопросу целиком,
     остальное — по каждой проблеме отдельно, без повторов.
@@ -492,9 +546,13 @@ async def search_issues(
     """
     # Один cross-encoder проход по общей выдаче, а не по каждому подвопросу.
     # Номера связанных источников пересчитываются после него.
-    whole = await search(session, ai, question, on, k=k_whole, rerank=False)
+    whole = await search(
+        session, ai, question, on, k=k_whole, rerank=False, complete_articles=False
+    )
     found = [
-        await search(session, ai, q, on, k=k_issue * 3, explicit=False, rerank=False)
+        await search(
+            session, ai, q, on, k=k_issue * 3, explicit=False, rerank=False, complete_articles=False
+        )
         for q in queries
     ]
     hits = list(whole.hits)
@@ -540,4 +598,6 @@ async def search_issues(
         except RerankUnavailable as exc:
             merged.notes.append(f"rerank_fallback:{exc}")
         merged.timings_ms["rerank"] = timer.ms
+    if complete_articles:
+        merged.hits = await _complete_short_articles(session, merged.hits)
     return merged, [[n + 1 for n in sorted(numbers)] for numbers in linked]
