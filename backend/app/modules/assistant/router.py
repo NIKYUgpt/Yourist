@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import AsyncIterator
 from contextlib import suppress
 from datetime import date
 from typing import Annotated
@@ -54,6 +55,20 @@ def get_deid(request: Request) -> DeidClient:
 
 
 DeidDep = Annotated[DeidClient, Depends(get_deid)]
+
+
+async def question_slot(request: Request) -> AsyncIterator[None]:
+    # До авторизации и выдачи соединения. В одном event loop свободный
+    # семафор захватывается без приостановки между проверкой и захватом.
+    slots = request.app.state.question_slots
+    if slots.locked():
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Все места для вопросов заняты. Повторите позже.",
+            headers={"Retry-After": "5"},
+        )
+    async with slots:
+        yield
 
 
 async def limit_question(request: Request, user: CurrentUser) -> None:
@@ -178,7 +193,7 @@ def _answer_out(answer: Answer, restore=lambda text: text) -> AnswerOut:
     "/questions",
     response_model=QuestionOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(limit_question)],
+    dependencies=[Depends(question_slot), Depends(limit_question)],
 )
 async def ask(data: QuestionIn, user: CurrentUser, session: SessionDep, ai: AIDep, deid: DeidDep):
     """Задать вопрос. Ответ приходит целиком (локальная модель — до минуты)."""
@@ -239,7 +254,7 @@ async def _media_question(pipeline: Pipeline, user_id, recognize, source, on) ->
     "/questions/voice",
     response_model=QuestionOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(limit_question)],
+    dependencies=[Depends(question_slot), Depends(limit_question)],
 )
 async def ask_voice(
     user: CurrentUser,
@@ -271,7 +286,7 @@ async def ask_voice(
     "/questions/photo",
     response_model=QuestionOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(limit_question)],
+    dependencies=[Depends(question_slot), Depends(limit_question)],
 )
 async def ask_photo(
     user: CurrentUser,
