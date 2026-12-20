@@ -1,0 +1,83 @@
+{
+ "started_at": "2026-12-20T02:40:13.890319+00:00",
+ "finished_at": "2026-12-20T02:54:59.091391+00:00",
+ "human_legal_review": false,
+ "dataset_sha256": "6e295490a58f6fd99c19add7b473710f40f9ca921073fa0fc9121137c99933aa",
+ "reference_sha256": "b77a69e410f240201a6a682997297ea8fbad2dd3c7d3d03463b9966d92c31586",
+ "seed": 20261220,
+ "temperature": 0.1,
+ "num_ctx": 12288,
+ "models": [
+  "yandex:deepseek-v4.1-flash"
+ ],
+ "prompts": [
+  "old",
+  "new"
+ ],
+ "repeats": 3,
+ "retries": 1,
+ "summary": {
+  "yandex:deepseek-v4.1-flash|new": {
+   "correct_per_repeat": [
+    36,
+    36,
+    36
+   ],
+   "issues_per_repeat": 40,
+   "mean_correct": 36,
+   "refuted": [
+    27,
+    30
+   ],
+   "articles": [
+    102,
+    120
+   ],
+   "retried": 4,
+   "failures": 3,
+   "median_seconds": 17.2,
+   "cost_rub": 231.2,
+   "confusion": {
+    "undetermined → undetermined": 30,
+    "contradicted → contradicted": 27,
+    "conditional → conditional": 27,
+    "entailed → entailed": 24,
+    "entailed → undetermined": 3,
+    "conditional → entailed": 3,
+    "entailed → нет ответа": 3,
+    "contradicted → нет ответа": 3
+   }
+  },
+  "yandex:deepseek-v4.1-flash|old": {
+   "correct_per_repeat": [
+    35,
+    35,
+    35
+   ],
+   "issues_per_repeat": 40,
+   "mean_correct": 35,
+   "refuted": [
+    27,
+    30
+   ],
+   "articles": [
+    103,
+    120
+   ],
+   "retried": 0,
+   "failures": 0,
+   "median_seconds": 24.3,
+   "cost_rub": 189.62,
+   "confusion": {
+    "contradicted → contradicted": 27,
+    "undetermined → undetermined": 27,
+    "conditional → conditional": 27,
+    "entailed → entailed": 24,
+    "entailed → undetermined": 6,
+    "conditional → undetermined": 3,
+    "contradicted → undetermined": 3,
+    "undetermined → conditional": 3
+   }
+  }
+ }
+}
