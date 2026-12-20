@@ -45,6 +45,17 @@ export class Api {
     return this.request('/auth/verify-email', { body: { token }, authorized: false });
   }
 
+  register(email, password, consent) {
+    if (consent !== true) throw new ApiError(422, 'Подтвердите согласие на обработку данных.');
+    return this.request('/auth/register', {
+      authorized: false, body: { email: email.trim(), password, pd_consent: consent },
+    });
+  }
+
+  processing() {
+    return this.request('/assistant/processing', { method: 'GET' });
+  }
+
   async login(email, password) {
     this.tokens = await this.request('/auth/login', { body: { email, password }, authorized: false });
   }
@@ -55,6 +66,27 @@ export class Api {
     if (tokens) await this.request('/auth/logout', {
       body: { refresh_token: tokens.refresh_token }, authorized: false,
     });
+  }
+
+  listDialogs(offset = 0, limit = 10) {
+    return this.request(`/assistant/dialogs?offset=${offset}&limit=${limit}`, { method: 'GET' });
+  }
+
+  async history(id) {
+    const items = [];
+    let total = Infinity;
+    while (items.length < total) {
+      const path = `/assistant/dialogs/${encodeURIComponent(id)}/messages?offset=${items.length}&limit=100`;
+      const page = await this.request(path, { method: 'GET' });
+      total = Math.min(total, page.total);
+      if (!page.items.length) break;
+      items.push(...page.items);
+    }
+    return items;
+  }
+
+  deleteDialog(id) {
+    return this.request(`/assistant/dialogs/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   createDialog(date) {
@@ -81,6 +113,10 @@ export class Api {
 }
 
 export function userMessage(error, action = '') {
+  if (action === 'register') {
+    if (error.status === 409) return 'Такая почта уже зарегистрирована. Войдите или запросите письмо ещё раз.';
+    if (error.status === 422) return 'Проверьте почту, длину пароля и отметку о согласии.';
+  }
   switch (error.status) {
     case 401: return action === 'login' ? 'Проверьте почту и пароль.' : 'Сеанс истёк. Войдите снова.';
     case 403:

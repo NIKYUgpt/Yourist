@@ -1,3 +1,4 @@
+import { dialogRow, expired, messageRow, processingNotice } from './dialogs.mjs';
 import { Api, userMessage } from './api.mjs';
 import { QuestionFlow, codePointSlice } from './identity.mjs';
 
@@ -5,6 +6,12 @@ const $ = id => document.getElementById(id);
 const api = new Api();
 const flow = new QuestionFlow(api, render);
 let accountBusy = false;
+let accountView = 'login';
+let processing = null;
+let listVersion = 0;
+let listLimit = 10;
+let listBusy = false;
+let historyVersion = 0;
 let shownDetail = null;
 let shownResult = null;
 let extraBindings = [];
@@ -12,6 +19,19 @@ let extraBindings = [];
 function setStatus(text) { $('status').textContent = text; }
 
 function clearSensitive() {
+  listVersion++;
+  historyVersion++;
+  listLimit = 10;
+  listBusy = false;
+  processing = null;
+  accountView = 'login';
+  $('dialogs').replaceChildren();
+  $('list-info').textContent = '';
+  $('messages').replaceChildren();
+  $('history-section').hidden = true;
+  $('more').hidden = true;
+  $('register-form').reset();
+  $('mail-address').textContent = '';
   $('delete-form').reset();
   $('delete-panel').open = false;
   flow.dialog = null;
@@ -26,17 +46,24 @@ function clearSensitive() {
 }
 
 function render() {
+  if (flow.state === 'auth') {
+    const message = flow.message;
+    clearSensitive();
+    setStatus(message);
+    return;
+  }
   const loggedIn = !!api.tokens;
-  $('login-section').hidden = loggedIn;
+  for (const view of ['login', 'register', 'mail']) {
+    $(view + '-section').hidden = loggedIn || view !== accountView;
+  }
   $('workspace').hidden = !loggedIn;
   const sending = flow.state === 'sending';
   const waiting = ['identity', 'stale', 'busy'].includes(flow.state);
-  $('question-fields').disabled = !flow.dialog || sending || waiting || accountBusy;
-  $('date').disabled = sending || accountBusy;
-  $('dialog-form').querySelectorAll('button').forEach(button => { button.disabled = sending || accountBusy; });
-  $('dialog-info').textContent = flow.dialog
-    ? `Дата норм: ${flow.dialog.on_date}. Сеанс до ${new Date(flow.dialog.expires_at).toLocaleString('ru-RU')}.`
-    : 'Создайте новый диалог.';
+  renderWorkspaceControls();
+  $('dialog-info').textContent = !flow.dialog ? 'Создайте или выберите диалог.' :
+    'Дата норм — ' + flow.dialog.on_date + '. ' + (expired(flow.dialog)
+      ? 'Сеанс завершён. История доступна для чтения. Для нового вопроса создайте диалог.'
+      : 'Сеанс до ' + new Date(flow.dialog.expires_at).toLocaleString('ru-RU') + '.');
   $('identity-section').hidden = flow.state !== 'identity';
   $('refresh').hidden = !['stale', 'busy'].includes(flow.state);
   $('refresh').textContent = flow.state === 'busy' ? 'Повторить исходный вопрос' : 'Получить новое уточнение';
@@ -108,7 +135,16 @@ function render() {
       item.textContent = source.title;
       return item;
     }));
-    if (shownResult !== flow.result) { shownResult = flow.result; $('answer-title').focus(); }
+    if (shownResult !== flow.result) {
+      shownResult = flow.result;
+      $('question').value = '';
+      $('file').value = '';
+      $('sources-title').hidden = !$('sources').childElementCount;
+      $('history-section').open = false;
+      $('answer-title').focus();
+      void updateList();
+      if (flow.dialog) void showHistory(flow.dialog.id);
+    }
   } else {
     shownResult = null;
   }
@@ -133,6 +169,7 @@ function participantSelect() {
 
 function changeKind() {
   const kind = $('kind').value;
+  $('processing').textContent = processingNotice(processing, kind);
   $('text-label').hidden = kind === 'voice';
   $('manual-start').hidden = kind !== 'text';
   $('question').required = kind === 'text';
@@ -147,48 +184,252 @@ function changeKind() {
   $('file').value = '';
 }
 
-$('kind').addEventListener('change', changeKind);
-$('login-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (accountBusy) return;
-  accountBusy = true;
-  const button = $('login-form').querySelector('button');
-  button.disabled = true;
-  setStatus('Вход…');
-  try {
-    await api.login($('email').value, $('password').value);
-    clearSensitive();
-    render();
-    setStatus('Вы вошли. Создайте диалог.');
-  } catch (error) {
-    setStatus(userMessage(error, 'login'));
-  } finally {
-    $('password').value = '';
-    accountBusy = false;
-    button.disabled = false;
-    renderWorkspaceControls();
-  }
-});
-
-function renderWorkspaceControls() {
-  $('dialog-form').querySelectorAll('button').forEach(button => { button.disabled = flow.state === 'sending' || accountBusy; });
-  $('date').disabled = flow.state === 'sending' || accountBusy;
+function switchAccount(view) {
+  accountView = view;
+  $('register-form').reset();
+  $('password').value = '';
+  $('mail-address').textContent = view === 'mail' ? $('email').value : '';
+  render();
+  $(view + '-title').focus();
 }
 
-$('resend').addEventListener('click', async () => {
-  if (accountBusy || !$('email').reportValidity()) return;
+$('show-register').onclick = () => {
+  if (accountBusy) return;
+  switchAccount('register');
+  $('register-email').value = $('email').value;
+};
+document.querySelectorAll('.back-login').forEach(button => {
+  button.onclick = () => { if (!accountBusy) switchAccount('login'); };
+});
+
+async function accountAction(action, run) {
+  if (accountBusy) return;
   accountBusy = true;
-  $('resend').disabled = true;
+  const buttons = document.querySelectorAll('.account button');
+  buttons.forEach(button => { button.disabled = true; });
   try {
-    await api.resend($('email').value.trim());
-    setStatus('Если адрес зарегистрирован и ещё не подтверждён, письмо отправлено. Проверьте папку «Спам».');
+    await run();
   } catch (error) {
-    setStatus(userMessage(error));
+    setStatus(userMessage(error, action));
   } finally {
     accountBusy = false;
-    $('resend').disabled = false;
+    buttons.forEach(button => { button.disabled = false; });
+    renderWorkspaceControls();
   }
-});
+}
+
+$('register-form').onsubmit = event => {
+  event.preventDefault();
+  const email = $('register-email').value.trim();
+  void accountAction('register', async () => {
+    setStatus('Создаём аккаунт…');
+    try {
+      await api.register(email, $('register-password').value, $('consent').checked);
+      $('email').value = email;
+      switchAccount('mail');
+    } finally {
+      $('register-password').value = '';
+    }
+  });
+};
+
+function resend() {
+  if (accountView === 'login' && !$('email').reportValidity()) return;
+  void accountAction('resend', async () => {
+    await api.resend($('email').value.trim());
+    setStatus('Если адрес зарегистрирован и ещё не подтверждён, письмо отправлено. Проверьте папку «Спам».');
+  });
+}
+$('resend').onclick = resend;
+$('mail-resend').onclick = resend;
+
+$('kind').addEventListener('change', changeKind);
+$('login-form').onsubmit = event => {
+  event.preventDefault();
+  void accountAction('login', async () => {
+    setStatus('Вход…');
+    try {
+      await api.login($('email').value.trim(), $('password').value);
+    } finally {
+      $('password').value = '';
+    }
+    clearSensitive();
+    $('dialog-title').focus();
+    setStatus('Вы вошли. Создайте или выберите диалог.');
+    await Promise.all([updateList(), updateProcessing()]);
+  });
+};
+
+function renderWorkspaceControls() {
+  const busy = flow.state === 'sending' || accountBusy;
+  const waiting = ['identity', 'stale', 'busy'].includes(flow.state);
+  $('question-fields').disabled = !flow.dialog || expired(flow.dialog) || busy || waiting;
+  $('date').disabled = busy;
+  $('delete-account').disabled = busy;
+  $('dialog-form').querySelectorAll('button').forEach(button => { button.disabled = busy; });
+  $('dialogs').querySelectorAll('button').forEach(button => {
+    button.disabled = busy;
+    if (button.dataset.id === flow.dialog?.id && flow.dialog) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+  $('more').disabled = $('reload').disabled = busy || listBusy;
+  $('identity-form').querySelectorAll('button').forEach(button => { button.disabled = busy; });
+  $('refresh').disabled = $('cancel').disabled = busy;
+}
+
+function endSession(error) {
+  if (error.status !== 401) return false;
+  api.tokens = null;
+  clearSensitive();
+  $('login-title').focus();
+  setStatus(userMessage(error));
+  return true;
+}
+
+async function updateProcessing() {
+  const session = api.tokens;
+  try {
+    const result = await api.processing();
+    if (session === api.tokens) {
+      processing = ['text', 'photo', 'voice', 'deid'].every(key => typeof result?.[key] === 'boolean')
+        ? result : null;
+    }
+  } catch (error) {
+    if (session !== api.tokens || endSession(error)) return;
+    processing = null;
+  }
+  $('processing').textContent = processingNotice(processing, $('kind').value);
+}
+
+// Проверяем только режимы. До принятия решения текст и вложения остаются на странице.
+async function beforeSend(send) {
+  if (!api.tokens || accountBusy || flow.state === 'sending') return;
+  const previous = $('processing').textContent;
+  accountBusy = true;
+  renderWorkspaceControls();
+  try {
+    await updateProcessing();
+    if (!api.tokens) return;
+    if (!processing || previous !== $('processing').textContent) {
+      setStatus(processing ? 'Режим обработки изменился. Прочитайте предупреждение перед повторной отправкой.'
+        : 'Не удалось проверить режим обработки. Вопрос не отправлен. Попробуйте позже.');
+      $('processing').focus();
+      return;
+    }
+  } finally {
+    accountBusy = false;
+    renderWorkspaceControls();
+  }
+  await send();
+}
+
+async function updateList() {
+  const version = ++listVersion;
+  listBusy = true;
+  renderWorkspaceControls();
+  try {
+    const rows = new Map();
+    let offset = 0;
+    let total = Infinity;
+    while (offset < Math.min(total, listLimit)) {
+      const page = await api.listDialogs(offset, Math.min(100, listLimit - offset));
+      if (version !== listVersion) return;
+      total = page.total;
+      if (!page.items.length) break;
+      for (const d of page.items) rows.set(d.id, d);
+      offset += page.items.length;
+    }
+    $('dialogs').replaceChildren(...Array.from(rows.values(), d => dialogRow(d, openDialog, removeDialog)));
+    $('list-info').textContent = total ? 'Показано ' + rows.size + ' из ' + total : 'У вас пока нет диалогов.';
+    $('more').hidden = rows.size >= total;
+  } catch (error) {
+    if (version !== listVersion || endSession(error)) return;
+    $('list-info').textContent = 'Не удалось получить список. Повторите обновление.';
+  } finally {
+    if (version === listVersion) {
+      listBusy = false;
+      renderWorkspaceControls();
+    }
+  }
+}
+
+$('reload').onclick = () => { void updateList(); };
+$('more').onclick = () => { listLimit += 10; void updateList(); };
+
+async function showHistory(id) {
+  const version = ++historyVersion;
+  try {
+    const items = await api.history(id);
+    if (version !== historyVersion || flow.dialog?.id !== id) return;
+    $('messages').replaceChildren(...items.map(messageRow));
+    $('history-section').hidden = !items.length;
+    $('history-title').textContent = 'История диалога (' + items.length + ')';
+  } catch (error) {
+    if (version !== historyVersion || endSession(error)) return;
+    if (error.status === 404) {
+      selectDialog(null);
+      void updateList();
+      setStatus('Диалог больше недоступен.');
+    } else {
+      setStatus('Историю загрузить не удалось. Откройте диалог повторно.');
+    }
+  }
+}
+
+function selectDialog(dialog) {
+  historyVersion++;
+  $('history-section').hidden = true;
+  $('messages').replaceChildren();
+  $('question').value = '';
+  $('file').value = '';
+  $('answer-text').textContent = '';
+  $('sources').replaceChildren();
+  flow.setDialog(dialog);
+}
+
+async function openDialog(dialog) {
+  if (accountBusy || flow.state === 'sending') return;
+  accountBusy = true;
+  selectDialog(dialog);
+  $('history-section').open = true;
+  await Promise.all([showHistory(dialog.id), updateProcessing()]);
+  accountBusy = false;
+  renderWorkspaceControls();
+  if (flow.dialog) {
+    ($('history-section').hidden ? $('question-title') : $('history-title')).focus();
+  }
+}
+
+async function removeDialog(dialog) {
+  if (accountBusy || flow.state === 'sending' ||
+      !window.confirm('Удалить диалог и все его сообщения? Восстановить их будет нельзя.')) return;
+  accountBusy = true;
+  renderWorkspaceControls();
+  try {
+    await api.deleteDialog(dialog.id);
+    forgetDialog(dialog.id);
+    setStatus('Диалог удалён.');
+  } catch (error) {
+    if (endSession(error)) return;
+    if (error.status === 404) {
+      forgetDialog(dialog.id);
+      setStatus('Диалог уже удалён.');
+    } else {
+      setStatus(error.status === 409 ? 'Дождитесь завершения ответа и повторите удаление.' : userMessage(error));
+    }
+  } finally {
+    accountBusy = false;
+    renderWorkspaceControls();
+  }
+}
+
+function forgetDialog(id) {
+  if (flow.dialog?.id === id) selectDialog(null);
+  const row = Array.from($('dialogs').querySelectorAll('.open')).find(button => button.dataset.id === id);
+  row?.closest('li').remove();
+  $('dialog-title').focus();
+  void updateList();
+}
 
 $('delete-panel').addEventListener('toggle', () => {
   if (!$('delete-panel').open) $('delete-form').reset();
@@ -198,7 +439,6 @@ $('delete-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (accountBusy || flow.state === 'sending' || !api.tokens) return;
   accountBusy = true;
-  $('delete-account').disabled = true;
   render();
   try {
     await api.removeAccount($('delete-password').value);
@@ -209,11 +449,9 @@ $('delete-form').addEventListener('submit', async event => {
     setStatus(userMessage(error, 'delete'));
   } finally {
     $('delete-form').reset();
-    $('delete-account').disabled = false;
     accountBusy = false;
     renderWorkspaceControls();
-    if (!api.tokens) { $('workspace').hidden = true; $('login-section').hidden = false; }
-    else $('question-fields').disabled = !flow.dialog || ['identity', 'stale', 'busy'].includes(flow.state);
+    if (!api.tokens) $('login-title').focus();
   }
 });
 
@@ -235,14 +473,15 @@ $('dialog-form').addEventListener('submit', async event => {
   render();
   setStatus('Создаём диалог…');
   try {
-    flow.setDialog(await api.createDialog($('date').value));
-    setStatus('Новый диалог готов. Предыдущие привязки очищены.');
+    selectDialog(await api.createDialog($('date').value));
+    await Promise.all([updateList(), updateProcessing()]);
+    if (!api.tokens) return;
+    $('question-title').focus();
+    setStatus('Новый диалог готов.');
   } catch (error) {
-    if (error.status === 401) { api.tokens = null; clearSensitive(); render(); }
-    setStatus(userMessage(error));
+    if (!endSession(error)) setStatus(userMessage(error));
   } finally {
     accountBusy = false;
-    $('question-fields').disabled = !flow.dialog || flow.state === 'sending' || ['identity', 'stale', 'busy'].includes(flow.state);
     renderWorkspaceControls();
   }
 });
@@ -255,7 +494,7 @@ $('question-form').addEventListener('submit', async event => {
     setStatus('Выберите непустой файл допустимого размера.');
     return;
   }
-  try { await flow.submit({ kind, text: $('question').value, file }); }
+  try { await beforeSend(() => flow.submit({ kind, text: $('question').value, file })); }
   catch (error) { setStatus(error.message); }
 });
 
@@ -269,7 +508,7 @@ $('identity-form').addEventListener('submit', async event => {
   event.preventDefault();
   const selections = [...$('mention-fields').querySelectorAll('select')].map(select => select.value);
   const extras = extraBindings.map((binding, i) => ({ ...binding, participant: $('extra-fields').querySelectorAll('select')[i].value }));
-  try { await flow.confirm(selections, extras); }
+  try { await beforeSend(() => flow.confirm(selections, extras)); }
   catch (error) { setStatus(error.message); }
 });
 
@@ -291,7 +530,7 @@ $('add-mention').addEventListener('click', () => {
   setStatus('Упоминание добавлено. Выберите его участника или отмените уточнение, чтобы начать заново.');
 });
 
-$('refresh').addEventListener('click', () => { void flow.refresh(); });
+$('refresh').addEventListener('click', () => { void beforeSend(() => flow.refresh()); });
 $('cancel').addEventListener('click', () => flow.cancel());
 // Never keep source text/token data through browser back-forward cache navigation.
 window.addEventListener('pagehide', () => { api.tokens = null; clearSensitive(); });

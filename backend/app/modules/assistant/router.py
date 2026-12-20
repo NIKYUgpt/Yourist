@@ -18,9 +18,9 @@ from fastapi import (
 from sqlalchemy import delete, func, select
 
 from app.db.session import SessionDep
-from app.modules.ai.profiles import Task
+from app.modules.ai.profiles import Mode, Task
 from app.modules.ai.providers.base import Timer
-from app.modules.ai.service import AIDep
+from app.modules.ai.service import AIDep, load_config
 from app.modules.assistant.dialogs import (
     DialogHistory,
     DialogIn,
@@ -81,6 +81,23 @@ async def _pipeline(session, ai, deid, user, dialog_id, on):
         return Pipeline(session, ai, deid), on or today_msk()
     dialog, history = await begin_turn(session, dialog_id, user.id, on)
     return Pipeline(session, ai, deid, dialog=dialog, history=history), dialog.on_date
+
+
+@router.get("/processing")
+async def processing(_: CurrentUser, session: SessionDep) -> dict[str, bool]:
+    """Какие данные могут уйти внешней модели. Профили и ключи остаются на сервере."""
+    config = await load_config(session)
+    text_tasks = [Task.EMBED, Task.ANSWER]
+    if config.verify:
+        text_tasks.append(Task.VERIFY)
+    if config.analyze or config.corpus_navigation:
+        text_tasks.append(Task.ANALYZE)
+    return {
+        "text": any(config.resolve(task)[0] == Mode.API for task in text_tasks),
+        "deid": config.deid_llm and config.resolve(Task.DEID)[0] == Mode.API,
+        "voice": config.resolve(Task.STT)[0] == Mode.API,
+        "photo": config.resolve(Task.OCR)[0] == Mode.API,
+    }
 
 
 @router.post("/dialogs", response_model=DialogOut, status_code=201)

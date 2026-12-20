@@ -24,3 +24,42 @@ li, #dialog-info { overflow-wrap: anywhere; }
 .mention p { margin: 0 0 8px; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { main { padding: 20px 12px 32px; } section { padding: 18px 14px; } button { width: 100%; margin-right: 0; } }
+
+main { overflow-wrap: anywhere; }
+main:has(#workspace[hidden]) { max-width: 550px; }
+.account form > button, #mail-section .back-login { width: 100%; margin-right: 0; }
+.account .link { margin: 0; }
+.switch { border-top: 1px solid #d5e1de; margin-top: 14px; padding-top: 10px; }
+a, button.link { color: #155e52; text-decoration: underline; text-underline-offset: .2em; }
+button.link { background: transparent; padding: 8px 0; border: 0; min-height: 44px; width: auto; }
+button:hover:not(:disabled) { filter: brightness(.9); }
+summary { cursor: pointer; color: #993129; padding: 10px 0; }
+#delete-account { background: #993129; border-color: #993129; }
+:focus-visible { outline: 3px solid #996000; outline-offset: 3px; }
+.hint { color: #4c6368; margin-top: -12px; font-size: .92rem; }
+.consent { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-weight: 500; }
+input[type=checkbox] { flex: 0 0 22px; width: 22px; height: 22px; margin: 2px 0; accent-color: #176255; }
+.warning { border-left: 4px solid #176255; background: #f0f7f5; padding: 14px 16px; margin-bottom: 20px; }
+.warning p { margin: 8px 0 0; font-weight: 600; }
+.document article { background: white; border-radius: 12px; padding: clamp(16px, 4vw, 36px); margin-bottom: 24px; }
+.document h2 { font-size: 1.15rem; margin-top: 1.4em; }
+.draft { color: #754300; font-weight: 650; margin: 0 0 12px; }
+dd { border-bottom: 1px solid #92aaa4; min-height: 2em; margin: 0 0 12px; }
+#dialogs { list-style: none; padding: 0; }
+#dialogs li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #d5e1de; }
+#dialogs button { margin: 4px 0; }
+#dialogs .open { background: transparent; color: #155e52; flex: 1; text-align: left; min-width: 0; border-color: transparent; overflow-wrap: anywhere; padding: 8px; }
+#dialogs .open[aria-current] { background: #e6f4f0; border-color: #176255; }
+#dialogs small { display: block; font-weight: 400; color: #4c6368; }
+#dialogs .remove { font-size: .93rem; padding: 8px; width: auto; color: #993129; border-color: transparent; min-height: 44px; }
+#messages { padding-left: 22px; }
+#messages p { white-space: pre-wrap; margin: 6px 0 14px; }
+#messages li { border-top: 1px solid #d5e1de; padding: 12px 0; }
+#status:empty { display: none; }
+#status:not(:empty) { background: #e0eeeb; padding: 12px 16px; border-radius: 8px; }
+
+#history-section { background: white; border: 1px solid #d5e1de; border-radius: 12px; padding: 8px 18px; }
+#history-title { color: #155e52; font-weight: 600; }
+#messages strong { color: #176255; }
+#messages ul { margin-bottom: 12px; }
+#processing:focus { outline-offset: 6px; }
