@@ -1,11 +1,16 @@
+import asyncio
+
 import pytest
 from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.core.config import Settings
 from app.core.limits import RateLimiter
+from app.db.session import build_engine
 from app.main import app
+from app.modules.assistant.pipeline import Pipeline
 from tests.conftest import PASSWORD, bearer, login, register_verified
 
 
@@ -74,3 +79,104 @@ async def test_questions_share_user_quota(client, mailer):
     again = bearer(await login(client, "a@example.com"))
     assert (await client.post(base, headers=again, json=data)).status_code == 429
     assert (await client.post(base, headers=b, json=data)).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"db_pool_size": 20},
+        {"db_pool_size": 10, "max_concurrent_questions": 11},
+        {"max_concurrent_questions": 0},
+        {"db_pool_timeout_seconds": 0},
+    ],
+)
+def test_pool_requires_reserve_and_positive_limits(overrides):
+    with pytest.raises(ValueError):
+        Settings(**overrides)
+
+
+async def test_pool_does_not_overflow_and_reuses_released_connection():
+    engine = build_engine(
+        Settings(db_pool_size=2, max_concurrent_questions=1, db_pool_timeout_seconds=0.1)
+    )
+    try:
+        assert engine.pool.timeout() == 0.1
+        async with engine.connect():
+            async with engine.connect():
+                with pytest.raises(PoolTimeout):
+                    async with engine.connect():
+                        pytest.fail("Соединение сверх лимита")
+            async with engine.connect():
+                assert engine.pool.checkedout() == 2
+    finally:
+        await engine.dispose()
+
+
+async def test_question_capacity_precedes_db_and_preserves_history(client, mailer, monkeypatch):
+    base = "/api/v1/assistant/questions"
+    data = {"text": "Как дают отпуск?"}
+    await register_verified(client, mailer, "first@example.org")
+    await register_verified(client, mailer, "second@example.org")
+    first = bearer(await login(client, "first@example.org"))
+    second = bearer(await login(client, "second@example.org"))
+    monkeypatch.setattr(app.state, "question_slots", asyncio.BoundedSemaphore(1))
+    app.state.limiter = RateLimiter(Settings(rate_questions_user=1))
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    ask = Pipeline.ask
+
+    async def paused(*args, **kwargs):
+        entered.set()
+        await release.wait()
+        return await ask(*args, **kwargs)
+
+    monkeypatch.setattr(Pipeline, "ask", paused)
+    async with asyncio.timeout(10):
+        pending = asyncio.create_task(client.post(base, headers=first, json=data))
+        try:
+            await entered.wait()
+            for route in ["", "/voice", "/photo"]:
+                payload = {"files": {"file": ("file", b"data")}} if route else {"json": data}
+                r = await client.post(base + route, headers=second, **payload)
+                assert r.status_code == 503
+                assert int(r.headers["retry-after"]) > 0
+            # При перегрузке даже авторизация вопроса не должна занимать соединение.
+            assert (await client.post(base, json=data)).status_code == 503
+            headers = bearer(await login(client, "second@example.org"))
+            for path in [base, "/api/v1/assistant/dialogs"]:
+                assert (await client.get(path, headers=headers)).status_code == 200
+        finally:
+            release.set()
+            result = await pending
+    assert result.status_code == 201
+    # Отказы 503 не расходуют квоту пользователя, а отказ 401 освобождает место.
+    assert (await client.post(base, json=data)).status_code == 401
+    assert (await client.post(base, headers=second, json=data)).status_code == 201
+
+
+async def test_cancelled_question_releases_slot(client, mailer, monkeypatch):
+    await register_verified(client, mailer, "cancel@example.org")
+    headers = bearer(await login(client, "cancel@example.org"))
+    slots = asyncio.BoundedSemaphore(1)
+    monkeypatch.setattr(app.state, "question_slots", slots)
+    entered = asyncio.Event()
+
+    async def paused(*args, **kwargs):
+        entered.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(Pipeline, "ask", paused)
+    async with asyncio.timeout(5):
+        task = asyncio.create_task(
+            client.post(
+                "/api/v1/assistant/questions", headers=headers, json={"text": "Как дают отпуск?"}
+            )
+        )
+        try:
+            await entered.wait()
+            assert slots.locked()
+        finally:
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+    assert not slots.locked()

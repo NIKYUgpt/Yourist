@@ -58,6 +58,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title="Yourist API", version=__version__, lifespan=lifespan)
     app.state.limiter = RateLimiter(settings)
+    app.state.question_slots = asyncio.BoundedSemaphore(settings.max_concurrent_questions)
     install_identity_handlers(app)
 
     async def deid_error(request, exc):

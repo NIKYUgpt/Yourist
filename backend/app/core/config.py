@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # 127.0.0.1, а не localhost: на Windows localhost сначала пробует IPv6 и теряет ~2 с
     database_url: str = "postgresql+asyncpg://yourist:yourist@127.0.0.1:5432/yourist"
 
+    db_pool_size: int = Field(25, ge=2)
+    db_pool_timeout_seconds: float = Field(5, gt=0, allow_inf_nan=False)
+    max_concurrent_questions: int = Field(20, ge=1)
+
     secret_key: str = _DEV_SECRET
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
@@ -45,6 +49,12 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_ssl: bool = True
+
+    @model_validator(mode="after")
+    def _check_pool_reserve(self) -> Self:
+        if self.max_concurrent_questions >= self.db_pool_size:
+            raise ValueError("DB_POOL_SIZE должен быть больше MAX_CONCURRENT_QUESTIONS")
+        return self
 
     @model_validator(mode="after")
     def _check_prod_secret(self) -> Self:
