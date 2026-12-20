@@ -11,23 +11,47 @@
 <body>
 <main>
   <header><span class="brand">Yourist</span><p>Помощник по трудовому праву</p></header>
-  <p class="notice">Ответы требуют проверки. Уточнение участников помогает различать людей с одинаковыми именами.</p>
-  <section aria-labelledby="login-title" id="login-section">
-    <h1 id="login-title">Войти</h1>
+  <section class="account" aria-labelledby="login-title" id="login-section">
+    <h1 id="login-title" tabindex="-1">Войти</h1>
     <form id="login-form">
-      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Электронная почта<input id="email" type="email" autocomplete="username" required></label>
       <label>Пароль<input id="password" type="password" autocomplete="current-password" maxlength="128" required></label>
       <button>Войти</button>
-      <button id="resend" type="button" class="secondary">Отправить письмо ещё раз</button>
     </form>
-    <p>Используйте существующую подтверждённую учётную запись.</p>
+    <button id="resend" type="button" class="link">Отправить письмо ещё раз</button>
+    <div class="switch">Нет аккаунта? <button id="show-register" type="button" class="link">Зарегистрироваться</button></div>
+  </section>
+  <section class="account" aria-labelledby="register-title" id="register-section" hidden>
+    <h1 id="register-title" tabindex="-1">Создать аккаунт</h1>
+    <form id="register-form">
+      <label>Электронная почта<input id="register-email" type="email" autocomplete="username" maxlength="320" required></label>
+      <label>Пароль<input id="register-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="password-help" required></label>
+      <p class="hint" id="password-help">От 8 до 128 символов</p>
+      <label class="consent"><input id="consent" type="checkbox" required autocomplete="off">
+        <span>Даю согласие на обработку моих персональных данных</span>
+      </label>
+      <p class="notice">Черновики документов · <a href="./consent.html" target="_blank" rel="noopener">Согласие</a> и <a href="./policy.html" target="_blank" rel="noopener">политика</a> откроются в новой вкладке. Используйте вымышленные данные.</p>
+      <button>Зарегистрироваться</button>
+    </form>
+    <div class="switch">Уже есть аккаунт? <button type="button" class="link back-login">Войти</button></div>
+  </section>
+  <section class="account" id="mail-section" aria-labelledby="mail-title" hidden>
+    <h1 id="mail-title" tabindex="-1">Проверьте почту</h1>
+    <p>Ссылка для подтверждения придёт на <strong id="mail-address"></strong>. Подтвердите адрес по ссылке из письма, затем войдите с паролем.</p>
+    <p class="notice">Если письма нет, проверьте папку «Спам» или запросите его повторно.</p>
+    <button type="button" class="back-login">Перейти ко входу</button>
+    <button type="button" class="link" id="mail-resend">Отправить письмо ещё раз</button>
   </section>
   <div id="workspace" hidden>
     <section aria-labelledby="dialog-title">
-      <h1 id="dialog-title">Диалог</h1>
-      <p id="dialog-info">Создайте новый диалог.</p>
+      <h1 id="dialog-title" tabindex="-1">Мои диалоги</h1>
+      <p class="notice" id="list-info"></p>
+      <ul id="dialogs" aria-label="Список диалогов"></ul>
+      <button type="button" class="secondary" id="more" hidden>Показать ещё</button>
+      <button type="button" class="link" id="reload">Обновить список</button>
+
       <form id="dialog-form">
-        <label>Дата законодательства<input id="date" type="date"></label>
+        <label>Дата норм для нового диалога<input id="date" type="date"></label>
         <button>Новый диалог</button>
         <button id="logout" type="button" class="secondary">Выйти и очистить страницу</button>
       </form>
@@ -40,10 +64,21 @@
         </form>
       </details>
     </section>
+    <details id="history-section" hidden>
+      <summary id="history-title">История диалога</summary>
+      <ol id="messages"></ol>
+    </details>
     <section aria-labelledby="question-title">
-      <h2 id="question-title">Ваш вопрос</h2>
+      <h2 id="question-title" tabindex="-1">Ваш вопрос</h2>
+      <p id="dialog-info">Создайте или выберите диалог.</p>
+      <aside class="warning" id="advice">
+        <strong>Ответ справочный. Это не консультация юриста.</strong>
+        Сервис может ошибиться. Проверьте ссылки и обратитесь к юристу, особенно если идёт срок обжалования.
+        Уберите имена, контакты, номера документов и сведения о здоровье. Не отправляйте чужие данные.
+        <p id="processing" tabindex="-1" aria-live="polite"></p>
+      </aside>
       <form id="question-form">
-        <fieldset id="question-fields" disabled>
+        <fieldset id="question-fields" aria-describedby="advice" disabled>
           <label>Способ ввода<select id="kind"><option value="text">Текст</option><option value="voice">Голосовой файл</option><option value="photo">Фото документа</option></select></label>
           <label id="text-label">Текст вопроса<textarea id="question" rows="6" maxlength="4000" required minlength="3"></textarea></label>
           <label id="file-label" hidden>Файл<input id="file" type="file"></label>
@@ -70,10 +105,13 @@
       </form>
     </section>
     <div class="actions"><button id="refresh" hidden>Получить новое уточнение</button><button id="cancel" class="secondary" hidden>Отменить ожидание и изменить вопрос</button></div>
-    <section id="answer-section" hidden aria-labelledby="answer-title"><h2 id="answer-title" tabindex="-1">Ответ</h2><p id="answer-verdict"></p><pre id="answer-text"></pre><h3>Источники</h3><ol id="sources"></ol></section>
+    <section id="answer-section" hidden aria-labelledby="answer-title"><h2 id="answer-title" tabindex="-1">Ответ</h2><p id="answer-verdict"></p><pre id="answer-text"></pre><h3 id="sources-title">Источники</h3><ol id="sources"></ol></section>
   </div>
   <p id="status" role="status" aria-live="polite"></p>
-  <footer>Исходный вопрос, файлы и данные входа хранятся в памяти этой страницы до очистки или закрытия. История на сервере обезличена.</footer>
+  <footer>
+    <a href="./consent.html" target="_blank" rel="noopener">Согласие</a> · <a href="./policy.html" target="_blank" rel="noopener">Политика обработки данных</a> · Черновики
+    <p>История связана с аккаунтом. Автоматическая замена данных метками может пропустить часть сведений.</p>
+  </footer>
 </main>
 </body>
 </html>

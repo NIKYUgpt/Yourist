@@ -16,6 +16,11 @@ page.on('pageerror', error => errors.push(error.message));
 const calls = [];
 let mode = 'text';
 let attempt = 0;
+let registered = 0;
+let external = false;
+let removed = false;
+const dialog = { id: 'existing', preview: 'Сохранённый вопрос', on_date: '2025-02-14',
+  updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 3600000).toISOString() };
 const challenge = hash => ({ code: 'person_identity_required', text_sha256: hash.repeat(64),
   masked_text: '😀 [ФИО_1] встретил [ФИО_2]', groups: [{
     mentions: [{ start: 2, end: 6, placeholder: '[ФИО_1]' }, { start: 16, end: 20, placeholder: '[ФИО_2]' }],
@@ -27,9 +32,24 @@ await page.route('**/api/v1/**', async route => {
   const request = route.request();
   const path = new URL(request.url()).pathname;
   let data, status = 200;
-  if (path.endsWith('/login')) data = { access_token: 'synthetic-memory-only', refresh_token: 'synthetic-memory-only' };
+  if (path.endsWith('/register')) {
+    registered++;
+    assert.equal(request.postDataJSON().pd_consent, true);
+    status = 201;
+    data = {is_verified:false};
+  } else if (path.endsWith('/login')) data = { access_token: 'synthetic-memory-only', refresh_token: 'synthetic-memory-only' };
   else if (path.endsWith('/logout')) { await route.fulfill({ status: 204 }); return; }
-  else if (path.endsWith('/dialogs')) data = { id: 'dialog-test', on_date: '2026-11-24', expires_at: '2026-11-25T12:00:00Z' };
+  else if (path.endsWith('/processing')) data = { text: external, deid: false, photo: true, voice: true };
+  else if (path.endsWith('/dialogs/existing') && request.method() === 'DELETE') {
+    removed = true;
+    await route.fulfill({ status: 204 });
+    return;
+  } else if (path.endsWith('/dialogs') && request.method() === 'GET') {
+    data = removed ? { items: [], total: 0 } : { items: [dialog], total: 1 };
+  } else if (path.endsWith('/dialogs/existing/messages')) {
+    data = {items:[{text:'Сохранённый вопрос',answer:{text:'Сохранённый ответ'}}],total:1};
+  } else if (request.method() === 'GET') data = { items: [], total: 0 };
+  else if (path.endsWith('/dialogs')) data = { id: 'dialog-test', on_date: '2026-11-24', expires_at: new Date(Date.now() + 3600000).toISOString() };
   else if (path.includes('/questions')) {
     attempt += 1;
     calls.push({ path, body: request.postData() });
@@ -52,11 +72,37 @@ async function confirmSame() {
 
 try {
   await page.goto(base);
-  await page.locator('#email').fill('synthetic@example.com');
+  await page.locator('#show-register').press('Enter');
+  await page.locator('#register-email').fill('synthetic@example.com');
+  await page.locator('#register-password').fill('test-password');
+  const consent = page.locator('#consent');
+  assert.equal(await consent.isChecked(), false);
+  await page.locator('#register-form button').press('Enter');
+  assert.equal(registered, 0);
+  assert.equal(await consent.evaluate(node => node === document.activeElement), true);
+  await page.keyboard.press('Space');
+  await page.locator('#register-form button').press('Enter');
+  await page.locator('#mail-title').waitFor();
+  assert.equal(registered, 1);
+  assert.equal(await page.locator('#register-password').inputValue(), '');
+  await page.locator('#mail-section .back-login').click();
+  assert.equal(await page.locator('#email').inputValue(), 'synthetic@example.com');
   await page.locator('#password').fill('test-password');
   await page.locator('#login-form button').click();
+  await page.locator('#dialogs .open').click();
+  await page.locator('#messages').filter({hasText:'Сохранённый ответ'}).waitFor();
+  assert.match(await page.locator('#dialog-info').innerText(), /2025-02-14/);
+  page.once('dialog', popup => popup.accept());
+  await page.locator('#dialogs .remove').click();
+  await page.locator('#dialogs .open').waitFor({state:'detached'});
+  assert.equal(removed, true);
+  assert.equal(await page.locator('#question').isDisabled(), true);
   await page.locator('#dialog-form button').first().click();
   await page.locator('#question').fill('😀 Иван встретил Иван');
+  external = true;
+  await page.locator('#question-form button').first().click();
+  await page.locator('#processing').filter({hasText:'внешнюю модель'}).waitFor();
+  assert.equal(calls.length, 0);
   await page.locator('#question-form button').first().click();
   await page.locator('#identity-section').waitFor({ state: 'visible' });
   assert.match(await page.locator('#mention-fields').innerText(), /【Иван】/);
@@ -112,6 +158,8 @@ try {
   assert.deepEqual(JSON.parse(calls.at(-1).body).person_resolution.bindings.map(binding => [binding.start, binding.end]), [[2, 6], [15, 17]]);
 
   mode = 'expired';
+  assert.equal(await page.locator('#question').inputValue(), '');
+  await page.locator('#question').fill('Можно ли продолжить диалог?');
   await page.locator('#question-form button').first().click();
   await page.getByRole('status').filter({ hasText: 'Сеанс завершён' }).waitFor();
   assert.equal(await page.locator('#identity-section').isVisible(), false);
@@ -120,7 +168,7 @@ try {
   await page.locator('#login-section').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#question').inputValue(), '');
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ status: 'passed', apiRequests: calls.length, checks: ['login/dialog', '409 exact replay', 'mobile390 no overflow', 'textContent prevents HTML execution', 'no persistent storage', 'photo stale422 fresh_identity resets choices', 'manual pronoun Unicode offsets', 'expiry', 'logout clears source'], screenshots: output }));
+  console.log(JSON.stringify({ status: 'passed', apiRequests: calls.length, checks: ['registration/consent', 'history/delete', 'processing change', 'login/dialog', '409 exact replay', 'mobile390 no overflow', 'textContent prevents HTML execution', 'no persistent storage', 'photo stale422 fresh_identity resets choices', 'manual pronoun Unicode offsets', 'expiry', 'logout clears source'], screenshots: output }));
 } finally {
   await browser.close();
 }
