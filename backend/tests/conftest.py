@@ -111,6 +111,9 @@ async def client(
     app.dependency_overrides[get_mailer] = lambda: mailer
     # lifespan в тестах не запускается — реестр нейросетей подставляем сами
     app.state.limiter = RateLimiter(get_settings())
+    # места для вопросов: свежий семафор на каждый тест, его event loop и без
+    # зависимости от того, что вернул monkeypatch предыдущего теста
+    app.state.question_slots = asyncio.BoundedSemaphore(get_settings().max_concurrent_questions)
     app.state.ai_registry = ai_registry
     # деперсонализация в процессе (без отдельного сервиса); сервис проверяется в tests/deid
     app.state.deid_client = DeidClient(DeidSettings(deid_url=""), ai_registry)
