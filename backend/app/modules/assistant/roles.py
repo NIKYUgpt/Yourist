@@ -27,7 +27,9 @@ _LINK = (
     r"выступает(?:\s+(?:как|в\s+качестве))?|был[аи]?|будет)"
 )
 # роль, а за ней метка: «работодатель [ФИО_2]», «мой работодатель — [ФИО_2]»
-_ROLE_LABEL = re.compile(rf"\b{_ROLE}\s*(?:[—–:(-]\s*)?(?P<label>{_LABEL})", re.IGNORECASE)
+_ROLE_LABEL = re.compile(
+    rf"(?<!\bне\s)\b{_ROLE}\s*(?:[—–:(-]\s*)?(?P<label>{_LABEL})", re.IGNORECASE
+)
 # метка, а за ней роль: «[ФИО_1] — работник»; роль, за которой снова метка,
 # сюда не берём («[ФИО_1] работодатель [ФИО_2]» двусмысленно)
 _LABEL_ROLE = re.compile(
@@ -54,7 +56,10 @@ _IF = re.compile(
 )
 # вопрос о ролях или признание, что они неизвестны, — не назначение
 _UNKNOWN = re.compile(
-    r"\b(?:неизвестно|неясно|непонятно|уточните|не\s+указан\w*|кто\s+из)\b", re.IGNORECASE
+    r"\b(?:неизвестно|неясно|непонятно|уточните|не\s+указан\w*|кто\s+(?:именно\s+)?из|"
+    r"не\s+(?:видно|ясно|понятно|известно|установлено)|"
+    r"кем\s+(?:именно\s+)?(?:является|являются|приходится|выступает))\b",
+    re.IGNORECASE,
 )
 _CLAUSES = re.compile(r"[.!?;\n]+")
 # разметка ответа («**Работник:** [ФИО_1]») не должна прятать роль
@@ -83,6 +88,14 @@ _GIVES_AS = re.compile(
     rf"(?:(?:его|её|их|сво\w+)\s+)?\b{_ROLE}\b",
     re.IGNORECASE,
 )
+# «[ФИО_1] не является (непосредственным) руководителем [ФИО_2]»: отрицание связи
+# ролей не назначает ни одному из двоих, простые шаблоны внутри него не берём
+_NEGATED = re.compile(
+    rf"{_LABEL}\s+(?:[\w-]+\s+){{0,2}}?не\s+"
+    r"(?:является|являлся|являлась|был[аи]?|будет|считается|выступает|работает|подчин\w*)\b"
+    rf"[^\[\]]{{0,60}}?{_LABEL}",
+    re.IGNORECASE,
+)
 _TO_WHOM = re.compile(r"(?:ю|у|ице)$", re.IGNORECASE)
 _OTHER = {EMPLOYEE: EMPLOYER, EMPLOYER: EMPLOYEE}
 
@@ -95,7 +108,7 @@ def labels(text: str) -> list[str]:
 def _matches(clause: str) -> list[tuple[int, str, str]]:
     found: list[tuple[int, str, str]] = []
     # в этих фразах видно обоих участников, простые шаблоны внутри них путают стороны
-    pairs: list[tuple[int, int]] = []
+    pairs: list[tuple[int, int]] = [m.span() for m in _NEGATED.finditer(clause)]
     for m in _ROLE_OF.finditer(clause):
         role = EMPLOYEE if m["employee"] else EMPLOYER
         found += [(m.start(), m["label"], role), (m.start(), m["other"], _OTHER[role])]

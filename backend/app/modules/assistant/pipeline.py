@@ -430,8 +430,17 @@ class Pipeline:
         max_tokens: int = MAX_TOKENS,
         question: str = "",
     ) -> Attempt:
-        result = await self.ai.chat(Task.ANSWER, messages, temperature=0.1, max_tokens=max_tokens)
-        text = _THINK.sub("", result.text).strip()
+        # рассуждающая модель может истратить весь лимит до начала ответа: пустой ответ
+        # повторяем один раз, а пользователю не показываем
+        for _ in range(2):
+            result = await self.ai.chat(
+                Task.ANSWER, messages, temperature=0.1, max_tokens=max_tokens
+            )
+            text = _THINK.sub("", result.text).strip()
+            if text:
+                break
+        else:
+            raise ProviderError(result.provider, "модель вернула пустой ответ")
         return Attempt(
             result,
             text,

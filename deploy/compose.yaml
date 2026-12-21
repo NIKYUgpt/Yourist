@@ -1,0 +1,153 @@
+name: ${COMPOSE_PROJECT_NAME:-yourist-cloud}
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-python: &python
+  <<: *runtime
+  image: ${BACKEND_IMAGE:-yourist-cloud-backend:local}
+  mem_limit: 768m
+  healthcheck:
+    test: ["CMD-SHELL", "python -c 'import os, urllib.request; urllib.request.urlopen(\"http://127.0.0.1:\" + os.environ[\"PORT\"] + \"/api/v1/health\", timeout=4)'"]
+    interval: 15s
+    timeout: 6s
+    start_period: 35s
+    retries: 4
+
+x-db-url: &db-url postgresql+asyncpg://yourist:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-yourist_cloud}
+x-common-env: &common-env
+  ENV: prod
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+  YANDEX_API_KEY: ${YANDEX_API_KEY:?set YANDEX_API_KEY}
+  YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID:?set YANDEX_FOLDER_ID}
+
+services:
+  db:
+    <<: *runtime
+    image: pgvector/pgvector:pg16
+    mem_limit: 1536m
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-yourist_cloud}
+      POSTGRES_USER: yourist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB && psql -U $$POSTGRES_USER -d $$POSTGRES_DB -Atqc 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  migrate:
+    <<: *python
+    build:
+      context: ../backend
+    restart: "no"
+    healthcheck:
+      disable: true
+    command: ["sh", "-ec", "alembic upgrade head && python /app/cloud_init.py"]
+    volumes:
+      - ./cloud_init.py:/app/cloud_init.py:ro
+    environment:
+      ENV: prod
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+      DATABASE_URL: *db-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  deid:
+    <<: *python
+    command: ["uvicorn", "app.deid_main:app", "--host", "0.0.0.0", "--port", "8002", "--no-proxy-headers", "--no-access-log"]
+    environment:
+      <<: *common-env
+      PORT: "8002"
+
+  api:
+    <<: *python
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-access-log"]
+    environment:
+      <<: *common-env
+      PORT: "8000"
+      FORWARDED_ALLOW_IPS: ${CADDY_IP:-172.30.198.254}
+      DATABASE_URL: *db-url
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-25}
+      DB_POOL_TIMEOUT_SECONDS: ${DB_POOL_TIMEOUT_SECONDS:-5}
+      MAX_CONCURRENT_QUESTIONS: ${MAX_CONCURRENT_QUESTIONS:-20}
+      DEID_URL: http://deid:8002
+      FRONTEND_URL: https://${DOMAIN:?set DOMAIN}
+      MAIL_BACKEND: smtp
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SSL: ${SMTP_SSL:-true}
+      SMTP_USER: ${SMTP_USER:?set SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM}
+    volumes:
+      - ../client:/client:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      deid:
+        condition: service_healthy
+
+  corpus:
+    <<: *python
+    mem_limit: 1536m
+    command: ["uvicorn", "app.corpus_main:app", "--host", "0.0.0.0", "--port", "8001", "--proxy-headers", "--no-access-log"]
+    environment:
+      <<: *common-env
+      PORT: "8001"
+      FORWARDED_ALLOW_IPS: ${CADDY_IP:-172.30.198.254}
+      DATABASE_URL: *db-url
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-25}
+      DB_POOL_TIMEOUT_SECONDS: ${DB_POOL_TIMEOUT_SECONDS:-5}
+      MAX_CONCURRENT_QUESTIONS: ${MAX_CONCURRENT_QUESTIONS:-20}
+      CORPUS_SYNC_ENABLED: ${CORPUS_SYNC_ENABLED:-false}
+      CORPUS_INDEX_ENABLED: ${CORPUS_INDEX_ENABLED:-false}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    <<: *runtime
+    image: caddy:2-alpine
+    mem_limit: 256m
+    networks:
+      default:
+        ipv4_address: ${CADDY_IP:-172.30.198.254}
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    ports:
+      - "${BIND_IP:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${BIND_IP:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    depends_on:
+      api:
+        condition: service_healthy
+      corpus:
+        condition: service_healthy
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${CADDY_SUBNET:-172.30.198.0/24}
+          ip_range: ${DYNAMIC_RANGE:-172.30.198.0/25}
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

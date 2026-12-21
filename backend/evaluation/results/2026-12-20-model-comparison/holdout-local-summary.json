@@ -1,0 +1,89 @@
+{
+ "started_at": "2026-12-20T03:35:21.876174+00:00",
+ "finished_at": "2026-12-20T03:54:09.175652+00:00",
+ "human_legal_review": false,
+ "dataset_sha256": "6e295490a58f6fd99c19add7b473710f40f9ca921073fa0fc9121137c99933aa",
+ "reference_sha256": "b77a69e410f240201a6a682997297ea8fbad2dd3c7d3d03463b9966d92c31586",
+ "seed": 20261220,
+ "temperature": 0.1,
+ "num_ctx": 8192,
+ "models": [
+  "ollama:yandexgpt-5-lite:8b"
+ ],
+ "prompts": [
+  "old",
+  "new"
+ ],
+ "repeats": 3,
+ "retries": 1,
+ "summary": {
+  "ollama:yandexgpt-5-lite:8b|new": {
+   "correct_per_repeat": [
+    23,
+    23,
+    23
+   ],
+   "issues_per_repeat": 40,
+   "mean_correct": 23,
+   "refuted": [
+    27,
+    30
+   ],
+   "articles": [
+    99,
+    120
+   ],
+   "retried": 0,
+   "failures": 0,
+   "median_seconds": 6.4,
+   "cost_rub": 0.0,
+   "confusion": {
+    "entailed → entailed": 30,
+    "contradicted → contradicted": 27,
+    "undetermined → contradicted": 21,
+    "conditional → contradicted": 13,
+    "conditional → conditional": 9,
+    "conditional → entailed": 8,
+    "undetermined → entailed": 3,
+    "undetermined → undetermined": 3,
+    "contradicted → entailed": 3,
+    "undetermined → conditional": 3
+   }
+  },
+  "ollama:yandexgpt-5-lite:8b|old": {
+   "correct_per_repeat": [
+    22,
+    22,
+    22
+   ],
+   "issues_per_repeat": 40,
+   "mean_correct": 22,
+   "refuted": [
+    6,
+    30
+   ],
+   "articles": [
+    93,
+    120
+   ],
+   "retried": 0,
+   "failures": 0,
+   "median_seconds": 5.3,
+   "cost_rub": 0.0,
+   "confusion": {
+    "entailed → entailed": 24,
+    "undetermined → undetermined": 21,
+    "conditional → conditional": 15,
+    "contradicted → entailed": 12,
+    "conditional → entailed": 9,
+    "contradicted → conditional": 6,
+    "contradicted → undetermined": 6,
+    "conditional → contradicted": 6,
+    "contradicted → contradicted": 6,
+    "undetermined → conditional": 6,
+    "entailed → conditional": 6,
+    "undetermined → entailed": 3
+   }
+  }
+ }
+}

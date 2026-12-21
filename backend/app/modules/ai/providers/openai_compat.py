@@ -8,6 +8,7 @@ Gemini (слой совместимости Google), YandexGPT (AI Studio) и Gi
 
 import asyncio
 import base64
+import re
 from typing import Any
 
 from app.modules.ai.audio import SAMPLE_RATE, AudioError, decode_pcm16, split_pcm
@@ -29,6 +30,8 @@ CHAT_AND_EMBED = frozenset({Capability.CHAT, Capability.EMBED})
 CHAT_ONLY = frozenset({Capability.CHAT})
 # типы изображений в обозначениях Vision OCR
 OCR_MIME = {"image/jpeg": "JPEG", "image/png": "PNG", "application/pdf": "PDF"}
+# ответ, целиком обёрнутый в ```json … ```
+_FENCED = re.compile(r"\s*```(?:json)?\s*(.*?)\s*```\s*", re.DOTALL)
 
 
 class OpenAICompatProvider(HttpProvider):
@@ -183,6 +186,9 @@ class YandexProvider(OpenAICompatProvider):
         capabilities=CHAT_AND_EMBED | {Capability.STT, Capability.OCR},
         location="ru",
     )
+    # json_object у YandexGPT 5.1 портит JSON (20.12.2026: «{"verdict": "supported", "}…»),
+    # а без него ответ целый, но в обрамлении ```; формат уже задан в самих промптах
+    supports_json_mode = False
     # /embeddings Яндекса принимает ровно одну строку за запрос (проверено 27.10.2026:
     # на список отвечает 400 «Array input must contain exactly one string»)
     embed_batch = 1
@@ -215,6 +221,16 @@ class YandexProvider(OpenAICompatProvider):
 
     def chat_model(self, model: str) -> str:
         return self._uri("gpt", model)
+
+    async def chat(
+        self, model: str, messages: list[Message], *, json_mode: bool = False, **kwargs: Any
+    ) -> ChatResult:
+        result = await super().chat(model, messages, json_mode=json_mode, **kwargs)
+        # Яндекс возвращает URI с номером каталога, а имя модели видит пользователь
+        result.model = model
+        if json_mode and (fenced := _FENCED.fullmatch(result.text)):
+            result.text = fenced.group(1)
+        return result
 
     def embed_model(self, model: str, kind: EmbedKind) -> str:
         if model in self.paired_embeddings:

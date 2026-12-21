@@ -180,6 +180,15 @@ async def delete_session(
     store.remove(session_id, user_id)
 
 
+@router.delete(
+    "/deid/users/{user_id}/sessions", status_code=204, dependencies=[Depends(require_service)]
+)
+async def delete_user_sessions(
+    user_id: UUID, store: Annotated[SessionStore, Depends(get_sessions)]
+):
+    store.remove_user(user_id)
+
+
 @router.post("/deid", response_model=DeidOut, dependencies=[Depends(require_service)])
 async def deid(
     data: DeidIn,
@@ -325,6 +334,12 @@ class DeidClient:
         from pydantic import TypeAdapter
 
         return TypeAdapter(SessionInfo).validate_python(resp.json())
+
+    async def delete_user_sessions(self, user_id: UUID) -> None:
+        if self.http is None:
+            self.sessions.remove_user(user_id)
+            return
+        await self._session_request("DELETE", f"/api/v1/deid/users/{user_id}/sessions")
 
     async def delete_session(self, session_id: UUID, user_id: UUID) -> None:
         if self.http is None:

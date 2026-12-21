@@ -25,6 +25,8 @@ os.environ["ENV"] = "test"
 os.environ["MAIL_BACKEND"] = "console"
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 
+from app.core.config import get_settings  # noqa: E402
+from app.core.limits import RateLimiter  # noqa: E402
 from app.core.mail import ConsoleMailer, get_mailer  # noqa: E402
 from app.db.registry import Base  # noqa: E402
 from app.db.session import get_session  # noqa: E402
@@ -108,6 +110,7 @@ async def client(
     app.dependency_overrides[get_session] = _get_session
     app.dependency_overrides[get_mailer] = lambda: mailer
     # lifespan в тестах не запускается — реестр нейросетей подставляем сами
+    app.state.limiter = RateLimiter(get_settings())
     app.state.ai_registry = ai_registry
     # деперсонализация в процессе (без отдельного сервиса); сервис проверяется в tests/deid
     app.state.deid_client = DeidClient(DeidSettings(deid_url=""), ai_registry)

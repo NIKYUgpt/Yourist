@@ -280,3 +280,50 @@ def test_conditional_role_phrases_are_not_violations(answer):
 def test_condition_after_comma_still_ends():
     answer = "Допустим, срок прошёл, работник [ФИО_1] идёт в суд."
     assert roles.unconfirmed(answer, NO_ROLES, []) == [("[ФИО_1]", E)]
+
+
+# --- живая проверка 21.12: отрицание и признание неопределённости ---
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[ФИО_1] не является руководителем [ФИО_2]. Может ли он подписать приказ?",
+        "[ФИО_1] не является непосредственным руководителем [ФИО_2]",
+        "Говорят, что [ФИО_1] не был начальником [ФИО_2]",
+    ],
+)
+def test_negated_relation_gives_no_roles(text):
+    assert roles.confirmed_roles(text) == {}
+
+
+NEG = "[ФИО_1] не является руководителем [ФИО_2]. Может ли первый объявить выговор?"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "[ФИО_1] не является непосредственным руководителем [ФИО_2], поэтому выговор "
+        "он объявить не может.",
+        "Кто именно из [ФИО_1] и [ФИО_2] является работодателем, а кто работником, "
+        "из вопроса не видно.",
+        "Нужно понять, кем является [ФИО_1] и кем — [ФИО_2] (работник, руководитель "
+        "организации, третье лицо).",
+    ],
+)
+def test_negation_and_uncertainty_are_not_violations(answer):
+    assert roles.unconfirmed(answer, NEG) == []
+    assert roles.unconfirmed(answer, TEXT) == []
+
+
+def test_real_assertion_next_to_uncertainty_is_caught():
+    answer = (
+        "Кто именно из [ФИО_1] и [ФИО_2] работодатель, из вопроса не видно. "
+        "Работодатель [ФИО_2] обязан выдать копии."
+    )
+    assert roles.unconfirmed(answer, TEXT) == [("[ФИО_2]", R)]
+
+
+def test_negation_does_not_hide_other_clause():
+    answer = "[ФИО_1] не является руководителем [ФИО_2]. [ФИО_2] — работник."
+    assert roles.unconfirmed(answer, TEXT) == [("[ФИО_2]", E)]

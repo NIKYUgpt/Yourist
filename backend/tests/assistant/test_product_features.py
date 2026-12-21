@@ -185,21 +185,38 @@ async def test_navigation_does_not_use_future_redaction(client, db, indexed, oll
     )
 
 
-async def test_navigation_timeout_keeps_original_sources():
+async def test_navigation_timeout_keeps_original_sources(monkeypatch):
     import asyncio
+    from types import SimpleNamespace
 
     from app.modules.assistant.navigation import Navigation
     from app.modules.corpus.navigation import Limits
     from tests.evaluation.test_navigation import snapshot
 
-    class Slow:
-        async def chat(self, *args, **kwargs):
-            await asyncio.sleep(1)
+    # Подготовка оглавления и схемы не должна исчерпать бюджет до вызова chat.
+    # Подменяем часы только в навигации. Таймер asyncio остаётся настоящим.
+    clock = SimpleNamespace(monotonic=lambda: 0.0)
+    monkeypatch.setattr("app.modules.corpus.navigation.time", clock)
+    monkeypatch.setattr("app.modules.assistant.navigation.time", clock)
 
+    class Slow:
+        cancelled = False
+
+        async def chat(self, *args, **kwargs):
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                self.cancelled = True
+                raise
+
+    ai = Slow()
     nav = Navigation(
-        CorpusNavigator(snapshot(), Limits(seconds=0.01)), None, Slow(), date(2026, 11, 15)
+        CorpusNavigator(snapshot(), Limits(seconds=0.01)), None, ai, date(2026, 11, 15)
     )
-    assert await nav.supplement("masked question", [], ["original-source"]) == ["original-source"]
+    async with asyncio.timeout(5):
+        sources = await nav.supplement("masked question", [], ["original-source"])
+    assert ai.cancelled
+    assert sources == ["original-source"]
     assert nav.calls[-1] == {"status": "error", "error_type": "TimeoutError"}
 
 

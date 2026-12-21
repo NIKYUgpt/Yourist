@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подтверждение почты · Yourist</title>
+  <script>
+    // Удаляем и фрагмент нового письма, и query старой ссылки до загрузки ресурсов.
+    const confirmAddress = (() => {
+      let token = new URLSearchParams(location.hash.slice(1)).get('token')
+        || new URLSearchParams(location.search).get('token');
+      history.replaceState(null, '', '/verify-email');
+      return async api => {
+        if (!token) throw new Error();
+        try { await api.verifyEmail(token); } finally { token = null; }
+      };
+    })();
+  </script>
+  <link rel="stylesheet" href="/client/style.css">
+</head>
+<body>
+<main>
+  <header><span class="brand">Yourist</span></header>
+  <section>
+    <h1>Подтверждение почты</h1>
+    <p id="result" role="status">Проверяем ссылку…</p>
+    <a href="/client/">Перейти ко входу</a>
+  </section>
+</main>
+<script type="module">
+  import { Api } from '/client/api.mjs';
+  const result = document.getElementById('result');
+  try {
+    await confirmAddress(new Api());
+    result.textContent = 'Почта подтверждена. Теперь можно войти.';
+  } catch (error) {
+    result.textContent = error.status >= 500 || error instanceof TypeError
+      ? 'Сервис временно недоступен. Откройте ссылку из письма позже.'
+      : 'Ссылка недействительна или устарела. Запросите новое письмо на странице входа.';
+  }
+</script>
+</body>
+</html>

@@ -6,8 +6,10 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.security import ACCESS, create_token
+from app.core.time import utcnow
 from app.corpus_main import app as corpus_app
 from app.db.session import get_session
+from app.modules.auth.models import User
 from app.modules.search.indexer import IndexWorker
 from tests.conftest import bearer, login, register_verified
 
@@ -33,14 +35,27 @@ async def test_search_api(client, mailer, indexed):
     assert set(body["timings_ms"]) >= {"lexical", "embed", "vector"}
 
 
+IDS = {"user": uuid4(), "admin": uuid4()}
+
+
 def token(role: str) -> dict[str, str]:
-    return {
-        "Authorization": f"Bearer {create_token(uuid4(), ACCESS, timedelta(minutes=5), role=role)}"
-    }
+    raw = create_token(IDS[role], ACCESS, timedelta(minutes=5), role=role)
+    return {"Authorization": f"Bearer {raw}"}
 
 
 @pytest.fixture
-async def corpus_api(engine, indexer):
+async def corpus_api(engine, indexer, db):
+    for role, uid in IDS.items():
+        db.add(
+            User(
+                id=uid,
+                email=f"{role}@corpus.example",
+                role=role,
+                password_hash="unused",
+                pd_consent_at=utcnow(),
+            )
+        )
+    await db.commit()
     sessions = async_sessionmaker(engine, expire_on_commit=False)
 
     async def _get_session():

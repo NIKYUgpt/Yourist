@@ -8,11 +8,12 @@
 import logging
 import math
 import re
-from dataclasses import dataclass, field
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any
 
-from sqlalchemy import bindparam, select, text
+from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.ai.providers.base import EmbedKind, ProviderError, Timer
@@ -26,6 +27,9 @@ logger = logging.getLogger(__name__)
 
 RRF_K = 60
 CANDIDATES = 40
+SHORT_ARTICLE_CHARS = 2400
+MAX_ADDED_CHARS = 2400
+MAX_SOURCE_CHARS = 9000
 EXPLICIT_BONUS = 1.0  # явно названная статья всегда выше найденных по смыслу
 # сколько лучших результатов каждого способа попадает в выдачу в любом случае
 VECTOR_HEADS = 2
@@ -262,6 +266,72 @@ async def _lexical(session: AsyncSession, words: list[str], rids: list[int], n: 
     return list((await session.execute(sql, {**params, "n": n})).scalars())
 
 
+# Для составных вопросов ищем характерные сочетания независимо от первых
+# 24 слов. Кавычки задают порядок слов в websearch_to_tsquery, вне кавычек
+# термины могут встречаться и в заголовке, и в тексте того же фрагмента.
+_DISMISSAL = r"\b(?:увол|сократ|сокращ)"
+_ABSENCE = r"\bпрогул(?:а|ом|ы|ов|е|у)?\b"
+_WORKBOOK = r"\bтрудов\w*\s+книжк"
+_DELAY = r"\b(?:задерж|просроч|не\s+(?:выплатил|выда|отда)|только\s+через)"
+_TOPIC_QUERIES = [
+    (tuple(re.compile(p, re.IGNORECASE) for p in patterns), terms)
+    for terms, *patterns in [
+        (
+            '"дисциплинарное взыскание" "письменное объяснение"',
+            r"\bобъяснительн|\bписьменн\w*\s+объяснени|\bобъяснени\w*\s+в\s+письменн",
+            rf"{_ABSENCE}|\b(?:увол|дисциплинар|выговор|опоздан|замечани)",
+        ),
+        ('прогул отсутствие "рабочее место"', _ABSENCE),
+        ('"оплата отпуска производится"', r"\bотпускны"),
+        ('"неполное рабочее время"', r"\bнеполн\w*\s+(?:рабоч\w*\s+)?(?:день|дня|недел|врем)"),
+        (
+            '"семейными обязанностями" расторжение ребенка увольнение',
+            _DISMISSAL,
+            r"\b(?:реб[её]н|дети|детьми|детей)",
+            r"\b(?:уход|одинок|матер|отец|родител|малолет|до\s+(?:тр[её]х|3))",
+        ),
+        ('"сроки расчета при увольнении"', _DISMISSAL, r"\bрасч[её]т"),
+        (
+            '"задержка выплаты" "денежная компенсация" нарушение',
+            _DELAY,
+            r"\b(?:выплат|зарплат|расч[её]т|пособи|отпускны)",
+        ),
+        ('"порядок оформления" выдать "трудовую книжку"', _WORKBOOK, _DISMISSAL),
+        ('задержка выдачи "трудовой книжки" заработок', _WORKBOOK, _DELAY),
+        (
+            '"пределы материальной ответственности"',
+            r"\b(?:ущерб|повред)",
+            r"\b(?:ответственност|взыск)",
+        ),
+        (
+            '"изменение определенных сторонами" перевод соглашение допускается',
+            r"\bперев(?:од|ест|ели)\w*\s+на\s+друг\w+\s+(?:должност|работ)",
+        ),
+    ]
+]
+
+_TOPIC_SQL = text(
+    """
+    SELECT DISTINCT ON (topic.n) c.id
+    FROM unnest(CAST(:terms AS text[])) WITH ORDINALITY AS topic(q, n)
+    JOIN search.chunks c ON c.tsv @@ websearch_to_tsquery('russian', topic.q)
+    JOIN corpus.redaction_articles ra ON ra.version_id = c.version_id
+    WHERE ra.redaction_id IN :rids
+    ORDER BY topic.n, c.ord, c.id
+    LIMIT 4
+    """
+).bindparams(bindparam("rids", expanding=True))
+
+
+async def _topic_hits(session: AsyncSession, query: str, rids: list[int]) -> list[int]:
+    """По одному фрагменту на тему, в пределах тех же редакций и общего k."""
+    terms = [t for patterns, t in _TOPIC_QUERIES if all(p.search(query) for p in patterns)]
+    if not terms:
+        return []
+    ids = await session.scalars(_TOPIC_SQL, {"terms": terms, "rids": rids})
+    return list(dict.fromkeys(ids))
+
+
 _VECTOR_SQL = text(
     """
     SELECT c.id
@@ -289,6 +359,52 @@ def _vector_literal(vector: list[float]) -> str:
     return "[" + ",".join(f"{v:.7g}" for v in vector) + "]"
 
 
+async def _complete_short_articles(session: AsyncSession, hits: list[Hit]) -> list[Hit]:
+    """Дополняем только одиночные попадания после ранжирования и объединения.
+
+    chunk_id остаётся идентификатором найденного фрагмента. Текст и ссылки
+    дополняются в порядке частей, номера источников и оценки не меняются.
+    """
+    budget = min(MAX_ADDED_CHARS, MAX_SOURCE_CHARS - sum(len(h.text) for h in hits))
+    counts = Counter((h.act_id, h.key) for h in hits)
+    ids = [h.chunk_id for h in hits if h.chunk_id is not None and counts[h.act_id, h.key] == 1]
+    if budget <= 0 or not ids:
+        return hits
+
+    # Одна выборка на всю выдачу. Не смешиваем версии даже при совпадении номера.
+    versions = select(Chunk.version_id).where(Chunk.id.in_(ids))
+    short = (
+        select(Chunk.version_id)
+        .where(Chunk.version_id.in_(versions))
+        .group_by(Chunk.version_id)
+        .having(
+            func.count() > 1,
+            func.sum(func.length(Chunk.text)) + func.count() - 1 <= SHORT_ARTICLE_CHARS,
+        )
+    )
+    chunks = await session.scalars(
+        select(Chunk).where(Chunk.version_id.in_(short)).order_by(Chunk.version_id, Chunk.ord)
+    )
+    by_version = defaultdict(list)
+    by_id = {}
+    for chunk in chunks:
+        by_version[chunk.version_id].append(chunk)
+        by_id[chunk.id] = chunk.version_id
+
+    result = list(hits)
+    for i, hit in enumerate(hits):
+        if hit.chunk_id not in by_id:
+            continue
+        parts = by_version[by_id[hit.chunk_id]]
+        body = "\n".join(part.text for part in parts)
+        cost = len(body) - len(hit.text)
+        if cost <= budget:
+            refs = [ref for part in parts for ref in part.refs]
+            result[i] = replace(hit, text=body, refs=refs)
+            budget -= cost
+    return result
+
+
 async def search(
     session: AsyncSession,
     ai: AIGateway | None,
@@ -300,6 +416,7 @@ async def search(
     explicit: bool = True,
     rerank: bool | None = None,
     expand: bool = True,
+    complete_articles: bool = True,
 ) -> SearchResult:
     from app.modules.search.reranker import RerankUnavailable, get_reranker, rerank_hits
 
@@ -325,6 +442,8 @@ async def search(
             result.notes.append(f"rerank_fallback:{exc}")
             result.hits = result.hits[:k]
         result.timings_ms["rerank"] = timer.ms
+    if complete_articles:
+        result.hits = await _complete_short_articles(session, result.hits)
     return result
 
 
@@ -374,6 +493,8 @@ async def _search(
     expanded = expand_query(query) if expand else query
     lexical_ids = await _lexical(session, query_words(expanded), rids, CANDIDATES)
     add(lexical_ids, "lexical")
+    topic_ids = await _topic_hits(session, query, rids) if expand else []
+    add(topic_ids, "topic")
     result.timings_ms["lexical"] = timer.ms
     vector_ids: list[int] = []
 
@@ -412,7 +533,9 @@ async def _search(
     by_score = sorted(scores, key=lambda cid: (-scores[cid], cid))
     # RRF поднимает то, что нашли оба способа; но лучший результат одного способа
     # (например, векторного, когда слова вопроса и нормы разные) терять нельзя
-    heads = vector_ids[:VECTOR_HEADS] + lexical_ids[:LEXICAL_HEADS]
+    # Точные сочетания защищаем от отсечения даже при слабом векторном
+    # совпадении. Явные ссылки и первые векторные результаты остаются выше.
+    heads = vector_ids[:VECTOR_HEADS] + lexical_ids[:LEXICAL_HEADS] + topic_ids
     ordered = list(
         dict.fromkeys(
             [c for c in by_score if c in explicit_ids]
@@ -482,6 +605,7 @@ async def search_issues(
     k_whole: int = 4,
     k_issue: int = 3,
     cap: int = 12,
+    complete_articles: bool = True,
 ) -> tuple[SearchResult, list[list[int]]]:
     """Поиск для вопроса из нескольких проблем: часть выдачи — по вопросу целиком,
     остальное — по каждой проблеме отдельно, без повторов.
@@ -492,9 +616,13 @@ async def search_issues(
     """
     # Один cross-encoder проход по общей выдаче, а не по каждому подвопросу.
     # Номера связанных источников пересчитываются после него.
-    whole = await search(session, ai, question, on, k=k_whole, rerank=False)
+    whole = await search(
+        session, ai, question, on, k=k_whole, rerank=False, complete_articles=False
+    )
     found = [
-        await search(session, ai, q, on, k=k_issue * 3, explicit=False, rerank=False)
+        await search(
+            session, ai, q, on, k=k_issue * 3, explicit=False, rerank=False, complete_articles=False
+        )
         for q in queries
     ]
     hits = list(whole.hits)
@@ -540,4 +668,6 @@ async def search_issues(
         except RerankUnavailable as exc:
             merged.notes.append(f"rerank_fallback:{exc}")
         merged.timings_ms["rerank"] = timer.ms
+    if complete_articles:
+        merged.hits = await _complete_short_articles(session, merged.hits)
     return merged, [[n + 1 for n in sorted(numbers)] for numbers in linked]

@@ -93,13 +93,18 @@ DEFAULT_CONFIG = AIConfig(
         # шаблоном диалога (deploy/ollama/yandexgpt-5-lite.Modelfile)
         Task.ANSWER: TaskProfile(
             local=ModelRef(provider="ollama", model="yandexgpt-5-lite:8b"),
-            api=ModelRef(provider="yandex", model="yandexgpt-5.1"),
+            # сравнение 20.12.2026 (docs/progress/2026-12-20-model-comparison.md): 36 из 40.
+            # Модель сначала рассуждает, рассуждение входит в лимит токенов: обычных 1500
+            # не хватает, и ответ приходит пустым
+            api=ModelRef(
+                provider="yandex", model="deepseek-v4.1-flash", options={"max_tokens": 8000}
+            ),
         ),
         # проверяющая модель — другого разработчика, чтобы ошибки не совпадали: перекрёстная
         # проверка ловила больше подменённых фактов, чем самопроверка (93% против 79%)
         Task.VERIFY: TaskProfile(
             local=ModelRef(provider="ollama", model="qwen3:8b", options={"think": False}),
-            api=ModelRef(provider="yandex", model="deepseek-v4-flash"),
+            api=ModelRef(provider="yandex", model="yandexgpt-5.1"),
         ),
         Task.DEID: TaskProfile(
             local=ModelRef(provider="ollama", model="qwen3:8b", options={"think": False}),

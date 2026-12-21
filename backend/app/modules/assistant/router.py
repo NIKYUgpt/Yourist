@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import AsyncIterator
 from contextlib import suppress
 from datetime import date
 from typing import Annotated
@@ -17,9 +18,9 @@ from fastapi import (
 from sqlalchemy import delete, func, select
 
 from app.db.session import SessionDep
-from app.modules.ai.profiles import Task
+from app.modules.ai.profiles import Mode, Task
 from app.modules.ai.providers.base import Timer
-from app.modules.ai.service import AIDep
+from app.modules.ai.service import AIDep, load_config
 from app.modules.assistant.dialogs import (
     DialogHistory,
     DialogIn,
@@ -40,7 +41,7 @@ from app.modules.assistant.schemas import (
     QuestionOut,
 )
 from app.modules.auth.deps import CurrentUser
-from app.modules.auth.models import Role
+from app.modules.auth.models import Role, User
 from app.modules.corpus.sync import today_msk
 from app.modules.deid.api import DeidClient, DeidUnavailable, MediaError, parse_person_resolution
 from app.modules.deid.service import summary
@@ -56,6 +57,25 @@ def get_deid(request: Request) -> DeidClient:
 DeidDep = Annotated[DeidClient, Depends(get_deid)]
 
 
+async def question_slot(request: Request) -> AsyncIterator[None]:
+    # До авторизации и выдачи соединения. В одном event loop свободный
+    # семафор захватывается без приостановки между проверкой и захватом.
+    slots = request.app.state.question_slots
+    if slots.locked():
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Все места для вопросов заняты. Повторите позже.",
+            headers={"Retry-After": "5"},
+        )
+    async with slots:
+        yield
+
+
+async def limit_question(request: Request, user: CurrentUser) -> None:
+    limiter = request.app.state.limiter
+    limiter.check((f"questions:{user.id}", limiter.settings.rate_questions_user))
+
+
 async def _pipeline(session, ai, deid, user, dialog_id, on):
     if dialog_id is None:
         return Pipeline(session, ai, deid), on or today_msk()
@@ -63,8 +83,28 @@ async def _pipeline(session, ai, deid, user, dialog_id, on):
     return Pipeline(session, ai, deid, dialog=dialog, history=history), dialog.on_date
 
 
+@router.get("/processing")
+async def processing(_: CurrentUser, session: SessionDep) -> dict[str, bool]:
+    """Какие данные могут уйти внешней модели. Профили и ключи остаются на сервере."""
+    config = await load_config(session)
+    text_tasks = [Task.EMBED, Task.ANSWER]
+    if config.verify:
+        text_tasks.append(Task.VERIFY)
+    if config.analyze or config.corpus_navigation:
+        text_tasks.append(Task.ANALYZE)
+    return {
+        "text": any(config.resolve(task)[0] == Mode.API for task in text_tasks),
+        "deid": config.deid_llm and config.resolve(Task.DEID)[0] == Mode.API,
+        "voice": config.resolve(Task.STT)[0] == Mode.API,
+        "photo": config.resolve(Task.OCR)[0] == Mode.API,
+    }
+
+
 @router.post("/dialogs", response_model=DialogOut, status_code=201)
 async def create_dialog(data: DialogIn, user: CurrentUser, session: SessionDep, deid: DeidDep):
+    # Не создаём новую карту во время удаления аккаунта.
+    if await session.get(User, user.id, with_for_update={"read": True}) is None:
+        raise HTTPException(401, "Требуется авторизация")
     info = await deid.create_session(user.id)
     dialog = Dialog(
         user_id=user.id,
@@ -166,7 +206,12 @@ def _answer_out(answer: Answer, restore=lambda text: text) -> AnswerOut:
     )
 
 
-@router.post("/questions", response_model=QuestionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/questions",
+    response_model=QuestionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(question_slot), Depends(limit_question)],
+)
 async def ask(data: QuestionIn, user: CurrentUser, session: SessionDep, ai: AIDep, deid: DeidDep):
     """Задать вопрос. Ответ приходит целиком (локальная модель — до минуты)."""
     pipeline, on = await _pipeline(session, ai, deid, user, data.dialog_id, data.on)
@@ -222,7 +267,12 @@ async def _media_question(pipeline: Pipeline, user_id, recognize, source, on) ->
     return _outcome_out(outcome)
 
 
-@router.post("/questions/voice", response_model=QuestionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/questions/voice",
+    response_model=QuestionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(question_slot), Depends(limit_question)],
+)
 async def ask_voice(
     user: CurrentUser,
     session: SessionDep,
@@ -249,7 +299,12 @@ async def ask_voice(
     return await _media_question(pipeline, user.id, recognize, QuestionSource.VOICE, on)
 
 
-@router.post("/questions/photo", response_model=QuestionOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/questions/photo",
+    response_model=QuestionOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(question_slot), Depends(limit_question)],
+)
 async def ask_photo(
     user: CurrentUser,
     session: SessionDep,

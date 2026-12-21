@@ -1,7 +1,7 @@
 import pytest
 
 from app.core.roles import Role
-from app.modules.ai.profiles import DEFAULT_CONFIG
+from app.modules.ai.profiles import DEFAULT_CONFIG, Mode, Task
 from tests.conftest import bearer, login, register_verified, set_role
 from tests.fakes import FakeProvider
 
@@ -145,3 +145,11 @@ async def test_check_and_models(client, admin, ai_registry):
     assert resp.status_code == 502 and "ключи" in resp.json()["detail"]
     resp = await client.post(f"{API}/providers/nope/check", json={"model": "x"}, headers=admin)
     assert resp.status_code == 404
+
+
+def test_cloud_answer_and_verify_use_different_models():
+    config = DEFAULT_CONFIG.model_copy(update={"mode": Mode.API})
+    answer, verify = config.resolve(Task.ANSWER)[1], config.resolve(Task.VERIFY)[1]
+    assert (answer.model, verify.model) == ("deepseek-v4.1-flash", "yandexgpt-5.1")
+    # рассуждение модели входит в лимит токенов
+    assert answer.options["max_tokens"] >= 8000

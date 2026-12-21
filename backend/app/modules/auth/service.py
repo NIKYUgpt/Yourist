@@ -22,8 +22,11 @@ from app.core.security import (
     verify_password,
 )
 from app.core.time import utcnow
-from app.modules.auth.models import RefreshToken, User
+from app.modules.ai.models import AISettings
+from app.modules.assistant.models import Dialog
+from app.modules.auth.models import RefreshToken, Role, User
 from app.modules.auth.schemas import RegisterIn, TokenPair
+from app.modules.deid.api import DeidClient
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +38,35 @@ INVALID_REFRESH = "Сессия недействительна, войдите �
 
 def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_401_UNAUTHORIZED, detail)
+
+
+async def delete_account(
+    session: AsyncSession, user: User, password: str, deid: DeidClient
+) -> None:
+    # Не принимаем ID от клиента. Блокируем аккаунт до конца удаления.
+    account = await session.get(User, user.id, with_for_update=True, populate_existing=True)
+    if account is None or not account.is_active:
+        raise _unauthorized(INVALID_CREDENTIALS)
+    if not verify_password(account.password_hash, password):
+        raise HTTPException(403, "Неверный пароль")
+    if account.role == Role.ADMIN:
+        other = await session.scalar(
+            select(User.id)
+            .where(User.role == Role.ADMIN, User.is_active, User.id != account.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+        if other is None:
+            raise HTTPException(409, "Нужен другой активный администратор")
+
+    # Дождаться текущих ходов. Внешний вызов идемпотентен, при сбое БД не удаляем.
+    await session.execute(select(Dialog.id).where(Dialog.user_id == account.id).with_for_update())
+    await deid.delete_user_sessions(account.id)
+    await session.execute(
+        update(AISettings).where(AISettings.updated_by == account.id).values(updated_by=None)
+    )
+    await session.delete(account)  # FK CASCADE: refresh, диалоги, вопросы и все попытки
+    await session.commit()
 
 
 async def register(session: AsyncSession, mailer: Mailer, data: RegisterIn) -> User:
@@ -62,7 +94,7 @@ async def send_verification(mailer: Mailer, user: User) -> None:
     token = create_token(
         user.id, VERIFY_EMAIL, timedelta(hours=settings.email_token_ttl_hours), email=user.email
     )
-    link = f"{settings.frontend_url}/verify-email?token={token}"
+    link = f"{settings.frontend_url}/verify-email#token={token}"
     body = (
         "Здравствуйте!\n\n"
         f"Чтобы подтвердить email в Yourist, перейдите по ссылке:\n{link}\n\n"
@@ -73,7 +105,7 @@ async def send_verification(mailer: Mailer, user: User) -> None:
         await mailer.send(user.email, "Подтверждение email — Yourist", body)
     except Exception:
         # регистрация не должна падать из-за почты: письмо можно запросить повторно
-        logger.exception("Не удалось отправить письмо подтверждения на %s", user.email)
+        logger.error("Не удалось отправить письмо подтверждения")
 
 
 async def verify_email(session: AsyncSession, token: str) -> User:
